@@ -98,7 +98,7 @@ describe('.subset', async () => {
 	});
 	it('.subsetByBbox', () => {
 		const indices = grid.clone().domain._constraintsFromBbox(bboxToPolygon([0, -2, 42, 5]));
-		expect(indices).toMatchObject({ x: [5, 6] });
+		expect(indices).toMatchObject({ x: [4, 5, 6] });
 	});
 	it.skip('.subsetByBbox:3D');
 });

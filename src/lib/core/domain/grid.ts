@@ -11,7 +11,7 @@ import {
 	isUndefined
 } from './utils.ts';
 import bboxPolygon from '@turf/bbox-polygon';
-import { axisOptionsToList, cartesianProduct, indexOfNearest } from '../utils.ts';
+import { axisOptionsToList, indexOfNearest } from '../utils.ts';
 import type { GraduatedIndices, Indices, Reference } from '../types';
 import intersects from '@turf/boolean-intersects';
 export class Grid extends BaseDomain<GridDomain> {
@@ -105,18 +105,19 @@ export class Grid extends BaseDomain<GridDomain> {
 	 * @todo consider the cell values as the midpoints instead of edges
 	 */
 	get bboxes(): BBox[] {
-		const [xvals, yvals] = [this.x, this.y];
-		const xBounds = calcNumAxisBounds(xvals);
-		const yBounds = calcNumAxisBounds(yvals);
+		this.axes.x = denormalizeNumAxis(this.axes.x);
+		this.axes.y = denormalizeNumAxis(this.axes.y);
+		if (!this.axes.x.bounds) this.axes.x.bounds = calcNumAxisBounds(this.axes.x.values);
+		if (!this.axes.y.bounds) this.axes.y.bounds = calcNumAxisBounds(this.axes.y.values);
 		const bboxes: BBox[] = [];
 		// Directly loops over the dimensions—perfect for grid calculations
-		for (let x = 0; x < xvals.length; x++) {
-			const xMin = xBounds[2 * x];
-			const xMax = xBounds[2 * x + 1];
+		for (let x = 0; x < this.axes.x.values.length; x++) {
+			const xMin = this.axes.x.bounds[2 * x];
+			const xMax = this.axes.x.bounds[2 * x + 1];
 
-			for (let y = 0; y < yvals.length; y++) {
-				const yMin = yBounds[2 * y];
-				const yMax = yBounds[2 * y + 1];
+			for (let y = 0; y < this.axes.y.values.length; y++) {
+				const yMin = this.axes.y.bounds[2 * y];
+				const yMax = this.axes.y.bounds[2 * y + 1];
 
 				bboxes.push([xMin, yMin, xMax, yMax]);
 			}
@@ -124,11 +125,13 @@ export class Grid extends BaseDomain<GridDomain> {
 		return bboxes;
 	}
 	getPolygonAtIndices(xIndex = 0, yIndex = 0) {
-		const xBounds = calcNumAxisBounds(this.x);
-		const yBounds = calcNumAxisBounds(this.y);
+		this.axes.x = denormalizeNumAxis(this.axes.x);
+		if (!this.axes.x.bounds) this.axes.x.bounds = calcNumAxisBounds(this.axes.x.values);
+		this.axes.y = denormalizeNumAxis(this.axes.y);
+		if (!this.axes.y.bounds) this.axes.y.bounds = calcNumAxisBounds(this.axes.y.values);
 
-		const [xmin, xmax] = [xBounds[2 * xIndex], xBounds[2 * xIndex + 1]];
-		const [ymin, ymax] = [yBounds[2 * yIndex], yBounds[2 * yIndex + 1]];
+		const [xmin, xmax] = [this.axes.x.bounds[2 * xIndex], this.axes.x.bounds[2 * xIndex + 1]];
+		const [ymin, ymax] = [this.axes.y.bounds[2 * yIndex], this.axes.y.bounds[2 * yIndex + 1]];
 		return bboxPolygon([xmin, ymin, xmax, ymax]).geometry;
 	}
 	get polygons(): Feature<Polygon>[] {
@@ -162,16 +165,20 @@ export class Grid extends BaseDomain<GridDomain> {
 		z: GraduatedIndices | undefined;
 	}): Record<string, Indices> {
 		const results: Record<string, number[]> = {};
+		const bboxes = this.bboxes;
 
-		const within = cartesianProduct(this.x, this.y)
-			.filter((coordinates) => intersects(polygon, { type: 'Point', coordinates }))
-			.flat();
-		let { x = [], y = [] } = Object.groupBy(within, (item, i) => (i % 2 === 0 ? 'x' : 'y'));
-		if (!x.length) x = [this.x[0]];
-		if (!y.length) y = [this.y[0]];
+		results.x = [];
+		results.y = [];
+		for (const bbox of bboxes) {
+			const matches = intersects(bboxPolygon(bbox), polygon);
+			if (!matches) continue;
+			const [xmin, ymin, xmax, ymax] = bbox; // the bounds
+			const x = this.x.findIndex((v) => v >= xmin && v <= xmax);
+			if (x >= 0) results.x.push(x);
+			const y = this.y.findIndex((v) => v >= ymin && v <= ymax);
+			if (y >= 0) results.y.push(y);
+		}
 
-		results.x = x.map((v) => this.x.indexOf(v));
-		results.y = y.map((v) => this.y.indexOf(v));
 		results.z = axisOptionsToList(this.axesSize.get('z'), z);
 		results.t = axisOptionsToList(this.axesSize.get('t'), true);
 		return results;
@@ -188,11 +195,11 @@ export class Grid extends BaseDomain<GridDomain> {
 		if (!this.axes.y.bounds) this.axes.y.bounds = calcNumAxisBounds(this.axes.y.values);
 
 		this.axes.x.values = this.axes.x.values.filter((_, i) => x.has(i));
-		const xBoundIdx = [...x].flatMap((v) => [v, 2 * v + 1]);
+		const xBoundIdx = [...x].flatMap((v) => [2 * v, 2 * v + 1]);
 		this.axes.x.bounds = this.axes.x.bounds.filter((_, i) => xBoundIdx.includes(i));
 
 		this.axes.y.values = this.axes.y.values.filter((_, i) => y.has(i));
-		const yBoundIdx = [...y].flatMap((v) => [v, 2 * v + 1]);
+		const yBoundIdx = [...y].flatMap((v) => [2 * v, 2 * v + 1]);
 		this.axes.y.bounds = this.axes.y.bounds.filter((_, i) => yBoundIdx.includes(i));
 
 		return this;

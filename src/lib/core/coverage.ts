@@ -225,17 +225,18 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	 * @todo add explicit types that it returns {ranges:Record<string,NdArray>}
 	 */
 	toJSON(): CRG<D> {
-		//@ts-expect-error domainType conflict upstream
-		return structuredClone({
+		return {
 			type: this.type,
-			domain: this.domain.toJSON(),
+			domain: JSON.parse(JSON.stringify(this.domain.toJSON())),
 			ranges: this.ranges
 				.entries()
 				.reduce((l, [k, v]) => ({ ...l, [k]: typeof v === 'string' ? v : v.toJSON() }), {}),
 			domainType: this.domain.domainType,
 			parameters: this.parameters.entries().reduce((l, r) => ({ ...l, [r[0]]: r[1].toJSON() }), {}),
-			parameterGroups: this.parameterGroups.map((v) => v.toJSON())
-		});
+			parameterGroups: this.parameterGroups.length
+				? this.parameterGroups.map((v) => v.toJSON())
+				: undefined
+		};
 	}
 	_reproject(referencing: Referencing): this {
 		this.domain._reproject(referencing);

@@ -94,18 +94,15 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	_parseConstraints(constraints: Record<string, Indices>): Map<string, Set<number>> {
 		const _constraints = new Map<string, Set<number>>();
 		for (const [axisName, size] of this.axesSize) {
-			// Handles 0D axes and invalid keys
-			if (!size) continue;
-			let constraint = constraints[axisName as string] ?? true;
+			if (!size) continue; // Ignore 0D axes
+			let constraint = constraints[axisName as string] ?? true; // Load all axes values if not explicitly set
 
 			constraint = axisOptionsToList(size, constraint);
-			if (!constraint.length) constraint = [0]; // Dont lose all info
-			_constraints.set(axisName as string, new Set(constraint));
+			// Dont lose axes especially if 1D
+			if (!constraint.length) constraint = [0]; // Dont loose all info especially for 1D axes
+			_constraints.set(axisName as string, new Set(constraint.sort()));
 		}
 
-		for (const k in constraints) {
-			if (!this.axesSize.has(k as keyof D['axes'])) _constraints.delete(k);
-		}
 		return _constraints;
 	}
 	abstract _applySubset(constraints: Map<string, Set<number>>): this | undefined;
