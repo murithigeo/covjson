@@ -100,5 +100,9 @@ describe('.subset', async () => {
 		const indices = grid.clone().domain._constraintsFromBbox(bboxToPolygon([0, -2, 42, 5]));
 		expect(indices).toMatchObject({ x: [4, 5, 6] });
 	});
+	/**
+	 * todo if no bounds, calc bounds and reproject them when required
+	 */
+	it('retains old bounds', () => {});
 	it.skip('.subsetByBbox:3D');
 });
