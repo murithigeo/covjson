@@ -1,5 +1,4 @@
-import { CustomDate, Coverage, type InferDomainClass } from '#lib/core/index.js';
-import { SvelteMap } from 'svelte/reactivity';
+import { CustomDate, Coverage, type InferDomainClass, type Indices } from '#lib/core/index.js';
 import type {
 	Axis,
 	CoverageProps,
@@ -46,10 +45,12 @@ export function axisIdxResolver(
 
 export function getAxisConfig(domain: ReturnType<InferDomainClass['denormalize']>) {
 	const config: CoverageProps['config'] = {};
+	const axisNames: Record<string, Indices> = {};
 	const setDimension = (dim: ChartDimension, axis: Axis) => {
 		const size = domain.axesSize.get(axis as never);
 		if (!size) return { setDimension };
 		config[dim] = axis;
+		axisNames[axis] = true;
 		return { setDimension };
 	};
 	switch (domain.domainType) {
@@ -88,10 +89,7 @@ export function getAxisConfig(domain: ReturnType<InferDomainClass['denormalize']
 
 	return {
 		config,
-		axisNames: Object.values(config).reduce(
-			(l: NonNullable<CoverageProps['axisNames']>, r) => ({ ...l, [r]: true }),
-			{}
-		)
+		axisNames
 	};
 }
 
@@ -132,14 +130,10 @@ export function getAxisLabels(domain: ReturnType<InferDomainClass['denormalize']
 	return labels;
 }
 
-export function makeIndicesReactive(cov: Coverage) {
-	cov.indices = new SvelteMap(cov.indices);
-}
-
 class Box {
 	value = $state(new Map<string, number>());
-	constructor(value: Map<string, number>) {
-		value.forEach((v, k) => value.set(k, v));
+	constructor(v: Map<string, number>) {
+		v.forEach((v, k) => this.value.set(k, v));
 	}
 }
 

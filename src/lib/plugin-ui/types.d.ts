@@ -158,7 +158,9 @@ export interface CoverageProps<D extends Domain = Domain> {
 export type View = 'chart' | 'table' | 'parameter';
 export type AxesSize = Map<Axis, number>;
 
-export type DataViewProps = Required<Pick<CoverageProps, 'axisNames' | 'colors' | 'config'>> & {
+export type DataViewProps = Required<Pick<CoverageProps, 'colors' | 'config'>> & {
+	axisNames: Map<string, Set<number>>;
+	indices: Map<string, number>;
 	labels: Partial<Record<string, Record<'unit' | 'title', string>>>;
 	view: View;
 	resolver: AxisResolver;
@@ -169,7 +171,7 @@ export type DataViewProps = Required<Pick<CoverageProps, 'axisNames' | 'colors' 
 	/**
 	 * For the table
 	 */
-	cache: Data;
+	// cache: Data;
 	tooltip: Tooltip;
 	axesSize: AxesSize;
 	format: NonNullable<Formatters['value']>;

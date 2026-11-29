@@ -96,9 +96,7 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 		for (const [axisName, size] of this.axesSize) {
 			if (!size) continue; // Ignore 0D axes
 			let constraint = constraints[axisName as string] ?? true; // Load all axes values if not explicitly set
-
 			constraint = axisOptionsToList(size, constraint);
-			// Dont lose axes especially if 1D
 			if (!constraint.length) constraint = [0]; // Dont loose all info especially for 1D axes
 			_constraints.set(axisName as string, new Set(constraint.sort()));
 		}

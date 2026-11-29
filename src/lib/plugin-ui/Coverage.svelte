@@ -1,6 +1,7 @@
 <svelte:options customElement="covjson-coverage" />
 
 <script lang="ts" module>
+	// eslint-disable-next-line no-import-assign
 	export type { CoverageProps } from './types';
 	// Show referencing info in footer
 </script>
@@ -46,6 +47,8 @@
 		formatters,
 		labels = {}
 	}: CoverageProps<D> = $props();
+
+	let indices = $derived(coverage.indices);
 
 	let rangeInfo = new SvelteMap<string, RangeStatistics>();
 
@@ -97,14 +100,15 @@
 	let domain = $derived(coverage.domain.clone().denormalize());
 	let defaultAxesConfig = $derived(getAxisConfig(domain));
 	let config = $derived(conf || defaultAxesConfig.config);
+	// as a consequence, everything is eagerloaded
 	let axisNames = $derived.by(() => {
-		if (an) return an;
-		if (!conf) return defaultAxesConfig.axisNames;
-		return Object.values(conf).reduce(
-			(l: NonNullable<CoverageProps['axisNames']>, r) => ({ ...l, [r]: true }),
-			{}
-		);
+		const conf = { ...(an || defaultAxesConfig.axisNames) };
+		for (const [axisName] of axesSize) {
+			if (!conf[axisName]) conf[axisName] = indices.get(axisName) ?? 0;
+		}
+		return coverage._parseConstraints(conf);
 	});
+
 	let resolver = $derived(axisIdxResolver(domain, formatters?.axis));
 	let axesSize = $derived(coverage.axesSize as Map<Axis, number>);
 	let selected = $derived(s || coverage.rangeIds);
@@ -119,12 +123,13 @@
 		return colors;
 	});
 
-	let cache = $state<Data>([]);
+	let data = $state<Data>([]);
+
 	const updateCache = (rows: Data) => {
 		for (const row of rows) {
-			let idx = cache.findIndex((d) => axesSize.keys().every((k) => d[k] === (row[k] ?? 0)));
-			if (idx < 0) idx = cache.length;
-			const record = cache[idx] || Object.fromEntries(axesSize.keys().map((k) => [k, row[k] ?? 0]));
+			let idx = data.findIndex((d) => axesSize.keys().every((k) => d[k] === (row[k] ?? 0)));
+			if (idx < 0) idx = data.length;
+			const record = data[idx] || Object.fromEntries(axesSize.keys().map((k) => [k, row[k] ?? 0]));
 			for (const id of rangeIds) {
 				if (!isUndefined(record[id])) continue;
 				const value = row[id];
@@ -134,12 +139,12 @@
 				}
 				record[id] = value;
 			}
-			cache[idx] = record;
+			data[idx] = record;
 		}
 	};
 	$effect(() => {
 		coverage
-			.query(coverage.indices, {
+			.query(indices, {
 				axisNames,
 				ranges: rangeIds,
 				cb(name, range) {
@@ -148,14 +153,7 @@
 			})
 			.then((rows) => updateCache(rows));
 	});
-	let data = $derived.by(() => {
-		const ignore = Object.values(config); // index fields kept in full
-		const check = axesSize
-			.keys()
-			.filter((an) => !ignore.includes(an))
-			.toArray();
-		return cache.filter((d) => check.every((an) => d[an] === (coverage.indices.get(an) ?? 0)));
-	});
+
 	let tooltip = $state<Tooltip>([]);
 	$effect(() => {
 		const t = tooltip.at(0);
@@ -230,10 +228,10 @@
 								{colors}
 								bind:tooltip
 								{resolver}
-								{cache}
 								{data}
 								{config}
 								{axisNames}
+								{indices}
 								{axesSize}
 								format={(k, v) => {
 									const value = formatters?.value?.(k, v);

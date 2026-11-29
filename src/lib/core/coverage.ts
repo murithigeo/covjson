@@ -7,7 +7,7 @@ import type { InferDomainClass } from './domain/types.ts';
 import { Referencing } from './referencing.ts';
 import { Range } from './ranges.ts';
 import { nanoid } from 'nanoid';
-import { axisOptionsToList, cartesianProduct } from './utils.ts';
+import { cartesianProduct } from './utils.ts';
 import type { Feature, Polygon } from 'geojson';
 import type {
 	CoverageOptions,
@@ -21,57 +21,6 @@ import type {
 } from './types.ts';
 
 export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
-	_parseConstraints(constraints: Record<string, Indices>) {
-		return this.domain._parseConstraints(constraints);
-	}
-	_constraintsFromBbox(v: {
-		polygon: Polygon;
-		z: GraduatedIndices | undefined;
-	}): Record<string, Indices> {
-		return this.domain._constraintsFromBbox(v);
-	}
-	async _applySubset(constraints: Map<string, Set<number>>): Promise<this | undefined> {
-		const domain = this.domain.clone()._applySubset(constraints);
-		if (!domain) return undefined;
-		this.domain = domain as InferDomainClass<D>;
-
-		// The indices we are keeping
-		const entries = constraints
-			.entries()
-			.toArray()
-			.sort(([, a], [, b]) => a.size - b.size);
-
-		// Get all combos for the values we are keeping
-		const combos = cartesianProduct(...entries.map(([, idx]) => [...idx]));
-		const product = combos.map((idx) => new Map(idx.map((v, i) => [entries[i][0], v])));
-
-		// Build a new index mapping
-		const mapping = new Map<string, Map<number, number>>();
-		for (const [axisName, indices] of constraints) {
-			mapping.set(axisName, new Map([...indices].map((v, i) => [v, i])));
-		}
-		for (const [id, range] of this.ranges) {
-			const ndarr = new Range({
-				type: 'NdArray',
-				shape: entries.map(([, v]) => v.size),
-				axisNames: entries.map(([an]) => an),
-				dataType: range.dataType,
-				values: []
-			});
-
-			for (const indices of product) {
-				const value = await range.get(indices);
-				const idx = indices
-					.entries()
-					.map(([axisName, idx]) => mapping.get(axisName)!.get(idx)!)
-					.toArray();
-				ndarr._ndarr.set(...idx, value as number);
-			}
-
-			this.ranges.set(id, ndarr);
-		}
-		return this;
-	}
 	type: 'Coverage';
 	id?: string | undefined;
 	domain: InferDomainClass<D>;
@@ -207,7 +156,8 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	queryIndices(ref: Reference) {
 		const indices: Map<string, number> = this.domain.queryIndices(ref);
 		for (const [axisName, index] of indices) {
-			if (!this.axesSize.has(axisName)) indices.delete(axisName);
+			const size = this.axesSize.get(axisName);
+			if (!size) indices.delete(axisName);
 			if (index < 0) indices.set(axisName, 0);
 		}
 		return indices;
@@ -287,6 +237,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		const sorted = this.domain.axesSize
 			.entries()
 			.toArray()
+			.filter(([, size]) => size > 0)
 			.sort(([, a], [, b]) => b - a);
 		return new Map(sorted);
 	}
@@ -295,22 +246,73 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	 * Load multiple values at once
 	 */
 	query(ref: Reference | Map<string, number>, options: QueryOptions): Promise<DataRow[]> {
-		options.axisNames = options.axisNames || {};
-		const consider = this.axesSize
-			.entries()
-			.filter(([, count]) => !!count)
-			.filter(([an]) => !!options.axisNames?.[an])
-			.map(([an, count]) => [an, axisOptionsToList(count, options.axisNames?.[an])] as const)
-			.toArray();
-		const axisIndices = consider.map(([, indices]) => [...indices]);
-		const prod = cartesianProduct<number>(...axisIndices).map(
-			(combo) => new Map(combo.map((idx, i) => [consider[i][0], idx]))
-		);
-
 		if (!(ref instanceof Map)) ref = this.queryIndices(ref);
-		const rows = prod
-			.map((indices) => new Map([...ref, ...indices]))
-			.map((indices) => this.getData(indices, options));
+
+		let constraints: Map<string, Set<number>>;
+		if (options.axisNames instanceof Map) constraints = options.axisNames;
+		else constraints = this._parseConstraints(options.axisNames || {});
+
+		const axisNames = constraints.keys().toArray();
+		const axisIndices = constraints
+			.values()
+			.map((idx) => [...idx])
+			.toArray();
+		const prod = cartesianProduct<number>(...axisIndices)
+			.map((combo) => new Map(combo.map((idx, i) => [axisNames[i][0], idx])))
+			.map((indices) => new Map([...ref, ...indices]));
+		const rows = prod.map((indices) => this.getData(indices, options));
 		return Promise.all(rows);
+	}
+	_parseConstraints(constraints: Record<string, Indices>) {
+		return this.domain._parseConstraints(constraints);
+	}
+	_constraintsFromBbox(v: {
+		polygon: Polygon;
+		z: GraduatedIndices | undefined;
+	}): Record<string, Indices> {
+		return this.domain._constraintsFromBbox(v);
+	}
+	async _applySubset(constraints: Map<string, Set<number>>): Promise<this | undefined> {
+		const domain = this.domain.clone()._applySubset(constraints);
+		if (!domain) return undefined;
+		this.domain = domain as InferDomainClass<D>;
+
+		// The indices we are keeping
+		const entries = constraints
+			.entries()
+			.toArray()
+			.sort(([, a], [, b]) => a.size - b.size);
+
+		// Get all combos for the values we are keeping
+		const combos = cartesianProduct(...entries.map(([, idx]) => [...idx]));
+		const product = combos.map((idx) => new Map(idx.map((v, i) => [entries[i][0], v])));
+
+		// Build a new index mapping
+		const mapping = new Map<string, Map<number, number>>();
+		for (const [axisName, indices] of constraints) {
+			mapping.set(axisName, new Map([...indices].map((v, i) => [v, i])));
+		}
+		for (const [id, range] of this.ranges) {
+			const ndarr = new Range({
+				type: 'NdArray',
+				shape: entries.map(([, v]) => v.size),
+				axisNames: entries.map(([an]) => an),
+				dataType: range.dataType,
+				// @ts-expect-error doing the setting manually
+				values: []
+			});
+
+			for (const indices of product) {
+				const value = await range.get(indices);
+				const idx = indices
+					.entries()
+					.map(([axisName, idx]) => mapping.get(axisName)!.get(idx)!)
+					.toArray();
+				ndarr._ndarr.set(...idx, value as number);
+			}
+
+			this.ranges.set(id, ndarr);
+		}
+		return this;
 	}
 }

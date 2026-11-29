@@ -61,8 +61,9 @@ export class Range<T extends DataValue = DataValue, Nd extends NdArray = NdArray
 	 * const indices=new NdArr(...,axisNames:["t","x","y"]).reduceIndices({x:20,y:1})
 	 * indices=[0,20,1]
 	 */
-	_normalizeNamedIndices(indices: Map<string, number>): number[] {
+	_normalizeNamedIndices(indices: Exclude<RangeIndices, number>): number[] {
 		if (!this.axisNames.length) return [0];
+		if (!(indices instanceof Map)) indices = new Map(Object.entries(indices));
 		return this.axisNames
 			.map((name) => indices.get(name) ?? 0)
 			.map((v, i) => {
@@ -73,7 +74,7 @@ export class Range<T extends DataValue = DataValue, Nd extends NdArray = NdArray
 				return v;
 			});
 	}
-	_nameNormalizedIndices(indices: number[]): Exclude<RangeIndices, number[]> {
+	_nameNormalizedIndices(indices: number[]): Map<string, number> {
 		return new Map(this.axisNames.map((an, i) => [an, indices[i]]));
 	}
 

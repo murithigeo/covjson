@@ -1,12 +1,11 @@
-/**
- * @see https://github.com/Reading-eScience-Centre/covutils/blob/master/src/array.ts
- * @author letmaik
- */
-
 import type { BBox } from 'geojson';
 import type { Indices } from './types.ts';
 import bboxPolygon from '@turf/bbox-polygon';
 
+/**
+ * @see https://github.com/Reading-eScience-Centre/covutils/blob/master/src/array.ts
+ * @author letmaik
+ */
 /**
  * Copyright (c) 2016 The University of Reading
  * All rights reserved.
@@ -115,15 +114,17 @@ export type WithRequiredProperty<Type, Key extends keyof Type> = Type & {
  * Convert {@link Indices} to a list of numbers
  */
 export function axisOptionsToList(size?: number, opts?: Indices): number[] {
-	if (!opts) return [];
-	if (opts === true) return [...Array(size).keys()];
-	if (Array.isArray(opts)) return opts;
-	const { start, stop = size ?? 0, step = 1 } = opts;
-	const stops = Array<number>();
-	for (let i = 0; i <= Math.floor(Math.abs(stop - start) / step); i++) {
-		stops.push(start + step * i);
+	if (typeof opts === 'number') opts = [opts];
+	if (!opts) opts = [];
+	else if (opts === true) opts = [...Array(size).keys()];
+	if (!Array.isArray(opts)) {
+		const { start, stop = size ?? 0, step = 1 } = opts;
+		opts = [];
+		for (let i = 0; i <= Math.floor(Math.abs(stop - start) / step); i++) {
+			opts.push(start + step * i);
+		}
 	}
-	return stops;
+	return opts;
 }
 
 export function bboxToPolygon(bbox: BBox) {

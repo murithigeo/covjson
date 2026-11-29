@@ -31,15 +31,15 @@
 	};
 
 	function updateCoverages(covs: Coverage[], replaceAll?: boolean) {
-		if (replaceAll) coverages = covs.map((cov) => makeCoverageIndicesReactive(cov));
-		else {
+		if (replaceAll) coverages = covs.map((c) => makeCoverageIndicesReactive(c));
+		else
 			for (const cov of covs) {
 				let idx = coverages.findIndex((c) => cov.uuid === c.uuid);
 				if (idx >= 0) {
-					cov.indices.forEach((v, k) => coverages[idx].indices.set(k, v));
-				} else coverages.push(cov);
+					coverages[idx].indices = cov.indices;
+				} else coverages.push(makeCoverageIndicesReactive(cov));
 			}
-		}
+
 		for (const k of covs.flatMap((c) => [...c.ranges.keys(), ...c._ranges.keys()])) {
 			if (colors[k]) continue;
 			colors[k] = { default: getRandomColor() };
@@ -139,17 +139,7 @@
 			</Sheet.Content>
 		</Sheet.Root>
 		{#each coverages as coverage (coverage.uuid)}
-			<CoverageComponent
-				{coverage}
-				{colors}
-				formatters={{
-					axis: (dt, i) => {
-						return ['Germany'][i];
-					}
-				}}
-				config={{ x: 't' }}
-				axisNames={{ x: true, z: true, t: true }}
-			></CoverageComponent>
+			<CoverageComponent {coverage} {colors}></CoverageComponent>
 		{/each}
 	</div>
 </div>

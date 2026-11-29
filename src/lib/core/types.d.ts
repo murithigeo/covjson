@@ -39,10 +39,10 @@ export interface CoverageProperties<DT extends DomainTypes> {
  * Can be a Map if you dont know the actual arrangement of the Range's axisNames or want the range to normalize
  * Pass a position to que
  */
-export type RangeIndices = Map<string, number> | number[];
+export type RangeIndices = Map<string, number> | Record<string, number> | number[];
 
 export interface QueryOptions {
-	axisNames?: Record<string, Indices>;
+	axisNames?: Record<string, Indices> | Map<string, Set<number>>;
 	/**
 	 * The ranges to query
 	 */
@@ -58,7 +58,7 @@ export type GetDataOptions = Omit<QueryOptions, 'axisNames'>;
 /**
  * In case of object, the values are inclusive
  */
-export type Indices = boolean | number[] | GraduatedIndices;
+export type Indices = boolean | number[] | GraduatedIndices | number;
 
 export type DataValue = string | number;
 

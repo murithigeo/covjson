@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { axisOptionsToList, type DataRow, isNull, isUndefined } from '#lib/core/index.js';
+	import { type DataRow, isNull, isUndefined } from '#lib/core/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { defaultChartPadding, LineChart, type LineChartProps } from 'layerchart';
@@ -33,7 +33,7 @@
 		colors,
 		view = $bindable(),
 		data,
-		cache,
+		// cache,
 		config,
 		tooltip: tooltip_ = $bindable(),
 		axisNames,
@@ -43,7 +43,8 @@
 		format: formatVal,
 		rangeIds,
 		info,
-		labels
+		labels,
+		indices
 	}: DataViewProps = $props();
 
 	let series = $derived(config.series);
@@ -61,11 +62,19 @@
 		return resolver(axis, d[axis] ?? 0, 'chart');
 	};
 
+	let chartData = $derived.by(() => {
+		const ignore = Object.values(config); // index fields kept in full
+		const check = axesSize
+			.keys()
+			.filter((an) => !ignore.includes(an))
+			.toArray();
+		return data.filter((d) => check.every((an) => d[an] === (indices.get(an) ?? 0)));
+	});
 	let chartProps = $derived.by(() => {
 		const props = {
 			..._chartProps
 		};
-		props.data = data;
+		props.data = chartData;
 		props.x = (d) => resolve('x', d);
 		props.fx = (d) => resolve('fx', d);
 		props.fy = (d) => resolve('fy', d);
@@ -119,14 +128,14 @@
 		if (series) {
 			props.legend = true;
 			delete props.data;
-			const indices = axisOptionsToList(axesSize.get(series)!, axisNames[series]);
-			const bySeries = Object.groupBy(data, (i) => i[series]!);
+			const seriesIdx = axisNames.get(series)?.keys().toArray() || [];
+			const bySeries = Object.groupBy(chartData, (i) => i[series]!);
 			const getLabel = (idx: number): string => {
 				let label = resolver(series, idx, 'chart').toString();
 				if (series === 'z') label += 'm';
 				return label;
 			};
-			props.series = indices.map((idx) => ({
+			props.series = seriesIdx.map((idx) => ({
 				data: bySeries[idx] || [],
 				key: String(idx),
 				label: getLabel(idx),
@@ -145,7 +154,7 @@
 	<Card.Content>
 		<Tabs.Root bind:value={view}>
 			<Tabs.Content value="table">
-				<Table data={cache} {key} {categoric} {axesSize} {resolver} {totalSize} />
+				<Table {data} {key} {categoric} {axesSize} {resolver} {totalSize} />
 			</Tabs.Content>
 			<Tabs.Content value="chart">
 				{#if !stringy}
@@ -158,7 +167,7 @@
 									{series}
 									{context}
 									active={key}
-									{data}
+									data={chartData}
 									bind:tooltip={tooltip_}
 									{resolver}
 									{format}
@@ -169,7 +178,7 @@
 						</LineChart>
 					</Chart.Container>
 				{:else}
-					<Table data={cache} {key} {categoric} {axesSize} {resolver} {totalSize} />
+					<Table {data} {key} {categoric} {axesSize} {resolver} {totalSize} />
 				{/if}
 			</Tabs.Content>
 			{#if parameter}
