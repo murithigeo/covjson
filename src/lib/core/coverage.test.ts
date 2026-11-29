@@ -60,6 +60,6 @@ describe('.feature', async () => {
 });
 
 describe('.subsetting', () => {
-	it('does not overwrite if cloned', () => {});
-	it('gets the correct data', () => {});
+	it('does not overwrite if cloned');
+	it('gets the correct data');
 });

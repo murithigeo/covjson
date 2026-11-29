@@ -74,7 +74,7 @@ describe('Cloning', () => {
 describe('BBox/Polygon Generation', () => {
 	it('Expect that the length of bboxes is exactly x.values.length-1*y.values.length', () => {
 		//@ts-expect-error sure we can denormalize but for what
-		const len = grid.axes.x.num * grid.axes.y.num;
+		const len = grid.axesSize.get('x') * grid.axesSize.get('y');
 		expect(grid.bboxes.length).toBe(len);
 		expect(grid.polygons.length).toBe(len);
 	});
