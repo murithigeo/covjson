@@ -6,7 +6,8 @@ import type {
 import { uriproj, load, toURI, proj4 } from '@murithigeo/uriproj';
 import { toGeoJsonCoordinate } from './domain/utils.ts';
 import { I18N, Unit } from './parameters.ts';
-import type { CoordinateSystemAxis } from './types';
+import type { CoordinateSystemAxis, Template } from './types';
+import { getLdContext } from './utils';
 
 export const CRS84 = toURI('OGC:CRS84');
 
@@ -23,13 +24,14 @@ export const CRS84 = toURI('OGC:CRS84');
  * @todo z can be reprojected if and only if the definition is in spatialreferenc.org or if the user passes a function to handle it
  */
 
-export class Referencing extends Array<RSC> implements Converters {
+export class Referencing extends Array<RSC> implements Converters, Template<Array<RSC>> {
 	csAxes: Map<string, CsAxis>;
 	crs: (position: Position2D) => Position2D;
 	trs: (v: string) => string;
 	vrs: (v: number) => number;
 	constructor(items: RSC[] | ReferencingOptions = []) {
 		super();
+		this._properties = {};
 		if (!Array.isArray(items)) {
 			const { connections, fns } = this.optionsToConnections(items);
 			this.trs = fns.trs || ((v) => v);
@@ -46,6 +48,10 @@ export class Referencing extends Array<RSC> implements Converters {
 		this.csAxes = new Map();
 		this.loadCsAxes(this);
 	}
+	get '@context'(): string | Record<string, unknown> {
+		return getLdContext(this._properties);
+	}
+	_properties: Record<string, unknown>;
 	/**
 	 * @todo current approach replaces everything in that index. Add checks to split value into its own connection
 	 */

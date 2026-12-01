@@ -36,18 +36,14 @@
 		show = { parameters: true, parameterGroups: true }
 	}: CoverageProps<D> = $props();
 
-	const ctx = $derived(
-		setCovCtx({
-			coverage,
-			onIndicesChange,
-			show,
-			selected,
-			colors,
-			axisNames,
-			config,
-			formatters
-		})
-	);
+	const ctx = $derived(setCovCtx());
+	$effect(() => ctx.setCoverage(coverage));
+	$effect(() => ctx.setConfig({ config, axisNames }));
+	$effect(() => ctx.setColors(colors));
+	$effect(() => ctx.setSelected(selected || coverage.rangeIds));
+	$effect(() => {
+		ctx.formatters = formatters;
+	});
 	let view = $state<View>('chart');
 	// svelte-ignore state_referenced_locally
 	let active = $state<string>(coverage.rangeIds[0]);
@@ -57,7 +53,7 @@
 		if ('value' in title) return title.value;
 		const { key } = title;
 		if (key in coverage) return coverage[key as keyof typeof coverage];
-		return coverage.properties[key];
+		return coverage._properties[key];
 	});
 	let description = $derived.by(() => {
 		const { description } = labels;
@@ -65,7 +61,7 @@
 		if ('value' in description) return description.value;
 		const { key } = description;
 		if (key in coverage) return coverage[key as keyof typeof coverage];
-		return coverage.properties[key];
+		return coverage._properties[key];
 	});
 
 	const emitIndicesChange = (indices: Map<string, number>) => {
@@ -82,7 +78,6 @@
 		if (!reference) return;
 		emitIndicesChange(coverage.indices);
 	});
-	$inspect(coverage['@context']);
 </script>
 
 <Card.Root {id}>
