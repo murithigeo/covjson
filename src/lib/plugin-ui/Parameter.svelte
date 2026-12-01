@@ -27,7 +27,7 @@
 		showTitle?: boolean;
 	} = $props();
 
-	let dataType = $derived(parameter._properties['data-type'] ?? stats?.['data-type']);
+	let dataType = $derived(parameter.properties['data-type'] ?? stats?.['data-type']);
 	const variant: BadgeVariant = 'outline';
 </script>
 

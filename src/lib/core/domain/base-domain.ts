@@ -22,12 +22,11 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	axes: D['axes'];
 	referencing: Referencing | undefined;
 	constructor(domain: D) {
-		const { type, domainType, axes, referencing, ...props } = domain;
-		super(props);
-		this.type = type;
-		this.domainType = domainType;
-		this.axes = axes;
-		this.referencing = new Referencing(referencing);
+		super();
+		this.type = domain.type;
+		this.domainType = domain.domainType;
+		this.axes = domain.axes;
+		this.referencing = new Referencing(domain.referencing);
 	}
 
 	/**
@@ -49,7 +48,7 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	toJSON(normalize = true): D {
 		const copy = this._normalize();
 		if (!normalize) copy.axes = { ...this.axes };
-		return JSON.parse(JSON.stringify({ ...this._properties, ...copy }));
+		return JSON.parse(JSON.stringify(copy));
 	}
 
 	_normalize(): D {

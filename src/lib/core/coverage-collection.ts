@@ -20,8 +20,10 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 	referencing: Referencing;
 	parameters: Map<string, Parameter>;
 	parameterGroups: ParameterGroup[];
+	properties: Record<string, unknown>;
 	options: CoverageOptions;
 	constructor(doc: CoverageCollectionArg<D>, options?: CoverageOptions) {
+		super();
 		const {
 			type,
 			domainType,
@@ -31,12 +33,12 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 			parameters = {},
 			...properties
 		} = doc;
-		super(properties);
 		this.options = { ...options, ranges: options?.ranges || {} };
 		this.type = type;
 		this.domainType = domainType;
 		this.parameterGroups = parameterGroups.map((e) => new ParameterGroup(e));
 		this.referencing = new Referencing(referencing);
+		this.properties = properties;
 		this.parameters = new Map();
 		for (const id in parameters) {
 			this.parameters.set(id.toUpperCase(), new Parameter(parameters[id], id.toUpperCase()));
@@ -86,7 +88,6 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 	}
 	toJSON(normalize = true): CovColl<D> {
 		return {
-			...this._properties,
 			type: this.type,
 			//@ts-expect-error upstream conflict
 			domainType: this.domainType,

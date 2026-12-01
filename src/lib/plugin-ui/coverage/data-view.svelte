@@ -1,8 +1,8 @@
 <script lang="ts" module>
-	import { CustomDate, type DataRow, isUndefined } from '#lib/core/index.js';
+	import { CustomDate, type DataRow, isNull, isUndefined } from '#lib/core/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
-	import { defaultChartPadding, LineChart, type LineChartProps } from 'layerchart';
+	import { defaultChartPadding, LineChart, Spline, type LineChartProps } from 'layerchart';
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import type { ChartDimension, DataViewProps } from '../types.js';
 	import Table from './table.svelte';
@@ -153,6 +153,15 @@
 						<LineChart {...chartProps}>
 							{#snippet tooltip({ context })}
 								<Tooltip {context} active={key} {series} />
+							{/snippet}
+							{#snippet belowMarks({ context })}
+								{#each context.series.visibleSeries as s (s.key)}
+									<Spline
+										data={s.data?.filter((d) => !isNull(d[key]))}
+										class="stroke-2 [stroke-dasharray:3,3]"
+										stroke={s.color}
+									/>
+								{/each}
 							{/snippet}
 						</LineChart>
 					</Chart.Container>

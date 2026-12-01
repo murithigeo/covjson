@@ -92,8 +92,8 @@ describe('ParameterGroup', () => {
 		members: ['Temperature', 'DewPoint'],
 		label: {}
 	});
-	it('.hasParameter is sensitive', () => {
-		expect(group.members.has('TemperATURE')).toBeFalsy();
+	it('.hasParameter is case insensitive', () => {
+		expect(group.hasParameter('TemperATURE')).toBeTruthy();
 	});
 	it('.description instanceof I18N despite being missing', () => {
 		expect(group.description).toBeInstanceOf(I18N);

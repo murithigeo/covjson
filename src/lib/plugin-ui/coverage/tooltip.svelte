@@ -49,16 +49,14 @@
 		return tooltip.map((row) => {
 			let header: { label: string; value: unknown } | undefined = undefined;
 			if (series) {
-				let value = ctx.resolve(series, row[series]!, true);
-				if (value instanceof CustomDate) value = value.value;
 				header = {
-					value,
+					value: ctx.resolve(series, row[series]!, true),
 					label: ctx.coverage?.referencing?.csAxes.get(series)?.name.query()?.value ?? series
 				};
 			}
 			return {
 				header,
-				rows: [...ctx.rangeIds].map((key) => {
+				rows: ctx.rangeIds.map((key) => {
 					const value = ctx.format(key, row[key]);
 					return {
 						key,
@@ -93,9 +91,7 @@
 				header.set(axisName, resolve);
 				continue;
 			}
-			for (const [k, v] of Object.entries(resolve)) {
-				header.set(k, v instanceof CustomDate ? v.value : v);
-			}
+			for (const [k, v] of Object.entries(resolve)) header.set(k, v);
 		}
 		return header;
 	});

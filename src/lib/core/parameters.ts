@@ -8,21 +8,13 @@ import type {
 	CategoryEncoding as CatEncoding
 } from 'coveragejson';
 import { isNull, isUndefined } from './domain/utils.ts';
-import type { EdrParameterProperties, Template } from './types.ts';
-import { getLdContext } from './utils';
+import type { EdrParameterProperties } from './types.ts';
 
-abstract class Metadata<T> implements Template<T> {
-	_properties: Record<string, unknown>;
-	constructor(properties: Record<string, unknown>) {
-		this._properties = properties;
-	}
+abstract class Metadata<T> {
 	abstract toJSON(): T;
 	abstract label?: I18N;
 	abstract description?: I18N;
 	abstract id?: string;
-	get ['@context']() {
-		return getLdContext(this._properties);
-	}
 }
 
 export class I18N extends Map<string, string> {
@@ -72,7 +64,7 @@ export class Parameter extends Metadata<PR & EdrParameterProperties> {
 	key: string;
 	unit: Unit | undefined;
 	categoryEncoding?: CategoryEncoding;
-	declare _properties: EdrParameterProperties & Record<string, unknown>;
+	properties: EdrParameterProperties & Record<string, unknown>;
 
 	constructor(pr: PR, key: string) {
 		const {
@@ -85,7 +77,7 @@ export class Parameter extends Metadata<PR & EdrParameterProperties> {
 			categoryEncoding,
 			...properties
 		} = pr;
-		super(properties);
+		super();
 		this.type = type;
 		this.label = new I18N(label);
 		this.description = new I18N(description);
@@ -94,18 +86,18 @@ export class Parameter extends Metadata<PR & EdrParameterProperties> {
 		if (unit) this.unit = new Unit(unit);
 		if (categoryEncoding) this.categoryEncoding = new CategoryEncoding(categoryEncoding);
 		this.observedProperty = new ObservedProperty(observedProperty, this.categoryEncoding);
-		this._properties = properties;
+		this.properties = properties;
 	}
 
 	toJSON(): PR & EdrParameterProperties {
 		return {
-			...this._properties,
 			type: this.type,
 			observedProperty: this.observedProperty?.toJSON(),
 			unit: this.observedProperty.categories ? undefined : this.unit?.toJSON(),
 			label: this.label.size ? this.label.toJSON() : undefined,
 			description: this.description.size ? this.description.toJSON() : undefined,
-			categoryEncoding: this.categoryEncoding?.toJSON()
+			categoryEncoding: this.categoryEncoding?.toJSON(),
+			...this.properties
 		};
 	}
 	/**
@@ -121,7 +113,7 @@ export class Parameter extends Metadata<PR & EdrParameterProperties> {
 	}
 	bin(values: Array<number | null>) {
 		if (!this.categoryEncoding) return undefined;
-		if (this._properties['data-type'] === 'string') return undefined;
+		if (this.properties['data-type'] === 'string') return undefined;
 		const nonNulls = values.filter((d) => !isNull(d));
 		const map = new Map<string, number>();
 		map.set('NULL', values.length - nonNulls.length);
@@ -148,18 +140,16 @@ export class ObservedProperty extends Metadata<Obs> {
 	description: I18N;
 
 	constructor(obs: Obs, catEncoding?: Map<string, number[]>) {
-		const { id, label, description, categories, ...properties } = obs;
-		super(properties);
-		this.id = id;
-		this.label = new I18N(label);
-		this.description = new I18N(description);
-		if (categories)
-			this.categories = categories.map((e) => new Category(e, catEncoding?.get(e.id)));
+		super();
+		this.id = obs?.id;
+		this.label = new I18N(obs.label);
+		this.description = new I18N(obs.description);
+		if (obs.categories)
+			this.categories = obs.categories.map((e) => new Category(e, catEncoding?.get(e.id)));
 	}
 
 	toJSON(): Obs {
 		return {
-			...this._properties,
 			id: this.id,
 			label: Object.fromEntries(this.label),
 			description: this.description.size ? Object.fromEntries(this.description) : undefined,
@@ -176,26 +166,19 @@ export class Unit extends Metadata<U> {
 	id?: string;
 	symbol?: Symbol;
 	constructor(unit: U) {
-		const { id, ...props } = unit;
-
-		super(props);
-		if ('label' in unit) {
-			this.label = new I18N(unit.label);
-			delete this._properties.label;
-		} else this.label = new I18N(undefined);
-		this.id = id;
-		if ('symbol' in unit && unit.symbol) {
-			this.symbol = new Symbol(unit.symbol);
-			delete this._properties.symbol;
-		}
+		super();
+		if ('label' in unit && unit.label) this.label = new I18N(unit.label);
+		else this.label = new I18N(undefined);
+		this.id = unit?.id;
+		if ('symbol' in unit) this.symbol = new Symbol(unit.symbol);
 	}
 	toJSON(): CoverageJSON.Unit {
-		return {
-			...this._properties,
+		const unit: CoverageJSON.Unit = {
 			id: this.id,
 			label: Object.fromEntries(this.label),
 			symbol: this.symbol?.toJSON()
 		};
+		return unit;
 	}
 
 	format(value: number | string | null): string {
@@ -212,53 +195,56 @@ export class Symbol extends Metadata<USymbol> {
 	value: string;
 	type = '';
 	constructor(sym: USymbol) {
-		if (typeof sym === 'string') sym = { type: '', value: sym };
-		const { type, value, ...props } = sym;
-		super(props);
-		this.value = value;
-		this.type = type;
-	}
-
-	toJSON(): USymbol {
-		if (this.type || Object.keys(this._properties).length) {
-			return { ...this._properties, type: this.type, value: this.value };
+		super();
+		if (typeof sym === 'string') this.value = sym;
+		else {
+			this.type = sym.type;
+			this.value = sym.value;
 		}
-		return this.value;
+	}
+	setScheme(scheme: string) {
+		this.type = scheme;
+		return this;
+	}
+	setValue(value: string) {
+		this.value = value;
+		return this;
+	}
+	toJSON(): USymbol {
+		if (!this.type) return this.value;
+		return { type: this.type, value: this.value };
 	}
 }
 
 export class ParameterGroup extends Metadata<CoverageJSON.ParameterGroup> {
-	type: CoverageJSON.ParameterGroup['type'];
+	type: CoverageJSON.ParameterGroup['type'] = 'ParameterGroup';
 	id?: string | undefined;
 	observedProperty: ObservedProperty | undefined;
 	label: I18N;
 	description: I18N;
-	members: Set<string>;
+	members: string[];
 
 	constructor(obj: CoverageJSON.ParameterGroup) {
-		const { id, description, label, members, type, ...props } = obj;
-		super(props);
-		this.type = type;
-		this.id = id;
-		this.description = new I18N(description);
-		this.label = new I18N(label);
-
-		this.members = new Set(members.map((id) => id.toUpperCase()));
-
-		if ('observedProperty' in props && props.observedProperty) {
-			this.observedProperty = new ObservedProperty(props.observedProperty);
-			delete this._properties.observedProperty;
-		}
+		super();
+		this.id = obj.id;
+		if ('observedProperty' in obj && obj.observedProperty)
+			this.observedProperty = new ObservedProperty(obj.observedProperty);
+		this.label = new I18N(obj.label);
+		this.description = new I18N(obj.description);
+		this.members = obj.members.map((id) => id.toUpperCase());
 	}
-
+	hasParameter(id: string) {
+		return this.members.includes(id.toUpperCase());
+	}
 	toJSON(): CoverageJSON.ParameterGroup {
-		return {
-			...this._properties,
+		const value: CoverageJSON.ParameterGroup = {
 			type: this.type,
-			members: [...this.members] as [string, ...string[]],
+			members: this.members as [string, ...string[]],
 			observedProperty: this.observedProperty?.toJSON(),
 			label: Object.fromEntries(this.label)
 		};
+
+		return value;
 	}
 }
 
@@ -268,19 +254,17 @@ export class Category extends Metadata<Cat> {
 	description: I18N;
 	values: number[];
 	constructor(obj: Cat, values: number[] = []) {
-		const { label, id, description, ...props } = obj;
-		super(props);
-		this.label = new I18N(label);
-		this.description = new I18N(description);
-		this.id = id;
+		super();
+		this.label = new I18N(obj.label);
+		this.description = new I18N(obj.description || {});
+		this.id = obj.id;
 		this.values = values;
 	}
 	toJSON(): Cat {
 		return {
 			id: this.id,
 			label: Object.fromEntries(this.label),
-			description: this.description.size ? Object.fromEntries(this.description) : undefined,
-			...this._properties
+			description: this.description.size ? Object.fromEntries(this.description) : undefined
 		};
 	}
 }

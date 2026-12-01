@@ -3,7 +3,6 @@ import { getContext, onDestroy, setContext } from 'svelte';
 import type {
 	Axis,
 	ChartDimension,
-	Colors,
 	CoverageProps,
 	Formatters,
 	ParameterColor,
@@ -23,10 +22,10 @@ import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
 export class CoverageContext {
 	coverage = $state<Coverage>();
-	formatters?: Formatters;
+	formatters: Formatters;
 	indices = $derived(new SvelteMap(this.coverage?.indices));
-	selected = new SvelteSet<string>();
-	rangeIds = $derived(new SvelteSet(this.coverage?.rangeIds.filter((id) => this.selected.has(id))));
+	selected: string[];
+	rangeIds = $derived(this.coverage?.rangeIds.filter((id) => this.selected.includes(id)) || []);
 	config = new SvelteMap<ChartDimension, Axis>();
 	axisNames = new SvelteMap<string, SvelteSet<number>>();
 	axesSize = $derived(new SvelteMap(this.coverage?.axesSize));
@@ -52,7 +51,12 @@ export class CoverageContext {
 	});
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	resolutionCache = new Map<string, ReturnType<Coverage['resolveAxisIndex']>>();
-	constructor() {
+	constructor(args: CoverageProps) {
+		if (!(args.coverage.indices instanceof SvelteMap)) makeIndicesReactive(args.coverage);
+		this.coverage = args.coverage;
+		this.selected = args.selected || this.coverage.rangeIds;
+		Object.entries(args.colors || {}).forEach(([k, colors]) => this.colors.set(k, colors));
+		this.formatters = args.formatters;
 		this.setAxesConfig();
 
 		$effect(() => {
@@ -99,7 +103,7 @@ export class CoverageContext {
 		const value = this.coverage?.resolveAxisIndex(axisName, idx);
 
 		if (Array.isArray(value))
-			return this.formatters?.polygonName?.(idx, value) || JSON.stringify(value, null, 2);
+			return this.formatters.polygonName?.(idx, value) || JSON.stringify(value, null, 2);
 		if (chart) {
 			if (typeof value === 'string' && axisName === 't') return new CustomDate(value);
 			if (typeof value === 'object' && !Array.isArray(value)) return new CustomDate(value.t);
@@ -215,40 +219,16 @@ export class CoverageContext {
 		if (!colors) colors = { default: getRandomColor() };
 		this.colors.set(id, { ...colors, ...(this.colors.get(id) || {}) });
 	}
-	setConfig(opts: Pick<CoverageProps, 'axisNames' | 'config'>) {
-		opts.axisNames = opts.axisNames || {};
-		opts.config = opts.config || {};
-
-		for (const [k, v] of Object.entries(opts.config)) {
-			this.config.set(k as ChartDimension, v);
-			if (isUndefined(opts.axisNames[v])) opts.axisNames[v] = true;
-		}
-
-		for (const [k, v] of Object.entries(opts.axisNames)) {
-			this.axisNames.set(k, new SvelteSet(axisOptionsToList(this.axesSize.get(k), v)));
-		}
-	}
-	setColors(colors: Colors | undefined) {
-		Object.entries(colors || {}).forEach(([k, colors]) => this.colors.set(k, colors));
-	}
-
-	setCoverage(coverage: Coverage) {
-		if (!(coverage.indices instanceof SvelteMap)) coverage = makeIndicesReactive(coverage);
-		this.coverage = coverage;
-	}
 	format(id: string, val: string | number | null) {
 		if (isNull(val)) return 'NULL';
 		if (typeof val === 'string') return val;
 		return this.coverage?.parameters.get(id)?.unit?.format(val) ?? val.toString();
 	}
-	setSelected(selected: string[]) {
-		selected.forEach((id) => this.selected.add(id));
-	}
 }
 
 const SYMBOL = Symbol('COVERAGE');
 
-export const setCovCtx = () => setContext(SYMBOL, new CoverageContext());
+export const setCovCtx = (props: CoverageProps) => setContext(SYMBOL, new CoverageContext(props));
 export const getCovCtx = () => getContext<ReturnType<typeof setCovCtx>>(SYMBOL);
 
 /**

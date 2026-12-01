@@ -175,7 +175,7 @@ export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 					geojsonFeatureDiff.addOrUpdateProperties.push(
 						...Object.entries(update.addOrUpdate.properties).map(([key, value]) => ({ key, value }))
 					);
-					cov._properties = { ...cov._properties, ...update.addOrUpdate.properties };
+					cov.properties = { ...cov.properties, ...update.addOrUpdate.properties };
 				}
 				if (update.addOrUpdate?.ranges) {
 					Object.entries(update.addOrUpdate.ranges).forEach(([k, v]) => {
