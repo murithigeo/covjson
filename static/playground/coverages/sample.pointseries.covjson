@@ -96,7 +96,7 @@
 			"dataType": "integer",
 			"values": [
 				0,
-				2,
+				null,
 				3
 			]
 		}

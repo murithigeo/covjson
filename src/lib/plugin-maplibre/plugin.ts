@@ -24,6 +24,8 @@ import type { PluginOptions, CoverageJSONSourceDiff } from './types.js';
 import type { Domain, Position } from 'coveragejson';
 import { Coverage } from '#lib/core/coverage.js';
 import type { Feature } from 'geojson';
+
+// Use the bundled referencing instead of using our own
 export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 	_coveragecollection: CoverageCollection<D>;
 	_referencing?: Referencing;
@@ -73,12 +75,14 @@ export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 		return this._coveragecollection.coverages
 			.filter((cov) => featureIds.includes(cov.uuid))
 			.map((cov) => {
-				cov.domain.referencing = this._coveragecollection.referencing;
-				return cov.calculateIndices(point);
+				cov.calculateIndices(point);
+				if (cov.referencing) return cov;
+				if (this._coveragecollection.referencing)
+					cov.referencing = this._coveragecollection.referencing;
+				return cov;
 			});
 	}
 
-	// todo reproject
 	async loadCovData(data: PluginOptions<D>['data']): Promise<CoverageCollection<D>> {
 		if (typeof data !== 'object') {
 			const _data = await load<CoverageJSON.CoverageJSON>(data);

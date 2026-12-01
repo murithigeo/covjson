@@ -8,7 +8,6 @@ import type {
 	PolygonSeries,
 	VerticalProfile,
 	Trajectory,
-	RegularlySpacedAxis,
 	Section
 } from 'coveragejson';
 import { Base } from '../base.ts';
@@ -46,24 +45,22 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	/**
 	 * Note that this is a clone of the class's core deets
 	 */
-	toJSON(): D {
+	toJSON(normalize = true): D {
+		const copy = this._normalize();
+		if (!normalize) copy.axes = { ...this.axes };
+		return JSON.parse(JSON.stringify(copy));
+	}
+
+	_normalize(): D {
 		return {
-			type: this.type,
+			type: 'Domain',
 			domainType: this.domainType,
-			axes: JSON.parse(JSON.stringify(this.axes)),
+			axes: { ...this._axesNormalize() },
 			referencing: this.referencing?.toJSON()
 		} as D;
 	}
-	/**
-	 * If applicable, converts any "primitive" axis to @see {RegularlySpacedAxis}
-	 */
-	normalize(): this {
-		return this;
-	}
+	abstract _axesNormalize(): D['axes'];
 
-	abstract denormalize(): Omit<this, 'axes'> & {
-		axes: { [axisName in keyof D['axes']]: Exclude<D['axes'][axisName], RegularlySpacedAxis> };
-	};
 	/**
 	 * Get the geojson representation of the domain's "horizontal" values
 	 */
@@ -104,4 +101,5 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 		return _constraints;
 	}
 	abstract _applySubset(constraints: Map<string, Set<number>>): this | undefined;
+	abstract resolveAxisIndex(axis: keyof D['axes'], i: number): unknown;
 }

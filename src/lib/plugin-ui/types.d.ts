@@ -1,14 +1,13 @@
 import type { Coverage } from '#lib/core/coverage.js';
 import type {
 	OnIndicesChange,
-	Parameter,
 	DataValue,
 	Indices,
 	EdrParameterProperties,
 	CustomDate,
 	DataRow
 } from '#lib/core/index.js';
-import type { Domain } from 'coveragejson';
+import type { Domain, LinearRing } from 'coveragejson';
 import type { ChartState } from 'layerchart';
 
 export interface RangeStatistics extends Pick<EdrParameterProperties, 'data-type'> {
@@ -51,17 +50,18 @@ export type Axis = 'x' | 'y' | 'composite' | 'z' | 't';
 /**
  * Internal resolver for an axis index.
  * When chart is set, //@todo check
+ * @param chart Sometimes if the value contains a datetime value, we wanna get a Date instance
  */
 export type AxisResolver = (
 	a: Axis,
 	i: number,
-	mode?: 'chart'
-) => string | number | CustomDate | Record<Axis, string | number | CustomDate>;
+	chart: boolean
+) => string | number | Record<Axis, string | CustomDate> | undefined;
 
 /**
  *
  */
-export interface Formatters<D extends Domain = Domain> {
+export interface Formatters {
 	/**
 	 * Format the value of a parameter
 	 * @param key The parameter name
@@ -71,16 +71,13 @@ export interface Formatters<D extends Domain = Domain> {
 	value?: (key: string, val: DataValue) => string | undefined;
 	/**
 	 * Format an axis value
+	 * @param index the index of the ring within the composite axis values
+	 * @param ring The Polygon ring
 	 * @example (d,i,v)=>["Germany","Kenya"][i]
 	 */
-	axis?: (
-		d: D['domainType'],
-		i: number,
-		options: { mode?: 'chart'; value: unknown; axisName: Axis }
-	) => string;
-}
 
-export type FormatWithUnit = (key: string, val: DataValue) => string | undefined;
+	polygonName?: (index: number, ring: LinearRing) => string;
+}
 
 /**
  * An object to customize the color of chart splines
@@ -158,24 +155,9 @@ export interface CoverageProps<D extends Domain = Domain> {
 export type View = 'chart' | 'table' | 'parameter';
 export type AxesSize = Map<Axis, number>;
 
-export type DataViewProps = Required<Pick<CoverageProps, 'colors' | 'config'>> & {
-	axisNames: Map<string, Set<number>>;
-	indices: Map<string, number>;
-	labels: Partial<Record<string, Record<'unit' | 'title', string>>>;
+export type DataViewProps = {
 	view: View;
-	resolver: AxisResolver;
-	colors: Colors;
-	parameter: Parameter | string;
-	info: RangeStatistics | undefined;
-	data: Data;
-	/**
-	 * For the table
-	 */
-	// cache: Data;
-	tooltip: Tooltip;
-	axesSize: AxesSize;
-	format: NonNullable<Formatters['value']>;
-	rangeIds: string[];
+	parameter: string;
 };
 
 /**
@@ -183,29 +165,17 @@ export type DataViewProps = Required<Pick<CoverageProps, 'colors' | 'config'>> &
  */
 export type Frequencies = Map<string, number>;
 export interface TooltipProps {
-	labels: DataViewProps['labels'];
-	colors: Colors;
 	series: Axis | undefined;
 	context: ChartState<DataRow>;
-	tooltip: Tooltip;
 	/**
 	 * The current active parameter
 	 */
 	active: string;
-	/**
-	 * Currently viewed data
-	 */
-	data: Data;
-	format: Formatters['value'];
-	resolver: AxisResolver;
-	axesSize: AxesSize;
-	rangeIds: string[];
 }
 
 export interface TableProps extends Partial<Pick<RangeStatistics, 'totalSize'>> {
-	axesSize: Map<Axis, number>;
+	stats?: Pick<RangeStatistics, 'totalSize'>;
 	data: Data;
 	categoric: boolean;
 	key: string;
-	resolver: AxisResolver;
 }

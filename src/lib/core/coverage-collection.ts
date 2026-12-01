@@ -74,12 +74,7 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 			options
 		);
 	}
-	denormalize(): this {
-		for (const coverage of this.coverages) coverage.denormalize();
-		return this;
-	}
-	normalize() {
-		for (const coverage of this.coverages) coverage.normalize();
+	_normalize(): CovColl<D> {
 		return this;
 	}
 
@@ -91,12 +86,12 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 		}
 		return this;
 	}
-	toJSON(): CovColl<D> {
+	toJSON(normalize = true): CovColl<D> {
 		return {
 			type: this.type,
 			//@ts-expect-error upstream conflict
 			domainType: this.domainType,
-			coverages: this.coverages.map((cov) => cov.toJSON()),
+			coverages: this.coverages.map((cov) => cov.toJSON(normalize)),
 			parameters: this.parameters
 				.entries()
 				.reduce((l, [id, param]) => ({ ...l, [id]: param.toJSON() }), {}),

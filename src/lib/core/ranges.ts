@@ -13,7 +13,7 @@ import { assign } from 'ndarray-ops';
 import { cartesianProduct } from './utils.ts';
 import { TilesetNotFound } from './error.ts';
 import { isUndefined } from './domain/utils.ts';
-import type { DataValue, RangeIndices, RangeOptions } from './types.ts';
+import type { DataValue, QueryOptions, RangeIndices, RangeOptions } from './types.ts';
 
 export class Range<T extends DataValue = DataValue, Nd extends NdArray = NdArray> {
 	dataType: 'string' | 'float' | 'integer';
@@ -119,7 +119,7 @@ export class Range<T extends DataValue = DataValue, Nd extends NdArray = NdArray
 	_tileSetEffort(tileSet: TileSet) {
 		return this._fillNulls(tileSet.tileShape).reduce((l, r) => l * r);
 	}
-	async _loadTileSet(indices: number[]): Promise<void> {
+	async _loadTileSet(indices: number[], abortSignal?: AbortSignal): Promise<void> {
 		const [bestMatch] = this._intersects(indices).sort(
 			(a, b) => this._tileSetEffort(a) - this._tileSetEffort(b)
 		);
@@ -131,7 +131,7 @@ export class Range<T extends DataValue = DataValue, Nd extends NdArray = NdArray
 		const urls = tiles
 			.map((tile) => Object.fromEntries(this._nameNormalizedIndices(tile)))
 			.map((d) => template.expand(d));
-		const ranges = await Promise.all(urls.map((url) => load<ValuesNdArray<T>>(url)));
+		const ranges = await Promise.all(urls.map((url) => load<ValuesNdArray<T>>(url, abortSignal)));
 		ranges.forEach((range, i) => this._appendRange(bestMatch.tileShape, tiles[i], range));
 	}
 
@@ -143,12 +143,15 @@ export class Range<T extends DataValue = DataValue, Nd extends NdArray = NdArray
 			this.axisNames.map((_, i) => combo[i])
 		);
 	}
-	async get(indices: RangeIndices, cb?: (range: Range) => void): Promise<T | null> {
+	async get(
+		indices: RangeIndices,
+		opts?: Pick<QueryOptions, 'signal'> & { cb?: (range: Range) => void }
+	): Promise<T | null> {
 		if (!Array.isArray(indices)) indices = this._normalizeNamedIndices(indices);
 		let value = this._ndarr.get(...indices);
 		if (isUndefined(value) && this.type === 'TiledNdArray') {
-			await this._loadTileSet(indices);
-			cb?.(this);
+			await this._loadTileSet(indices, opts?.signal);
+			opts?.cb?.(this);
 			value = this._ndarr.get(...indices);
 		}
 		return value;

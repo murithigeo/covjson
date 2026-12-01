@@ -7,6 +7,20 @@ import nearestPointOnLine from '@turf/nearest-point-on-line';
 import type { GraduatedIndices, Indices } from '../types';
 import intersects from '@turf/boolean-intersects';
 export class Trajectory extends BaseDomain<TrajDomain> {
+	resolveAxisIndex(axis: 'z' | 'composite', i: number) {
+		const value = this.axes[axis]?.values.at(i);
+		if (isUndefined(value)) return value;
+		let format = this.referencing?.csAxes.get(axis)?.unit.format;
+		if (typeof value === 'number') return format?.(value) || value.toString();
+		const record = this.axes.composite.coordinates.map((coord, i) => {
+			format = this.referencing?.csAxes.get(coord)?.unit.format;
+			return [coord, format?.(value[i]) || value.toString()] as const;
+		});
+		return Object.fromEntries(record);
+	}
+	_axesNormalize() {
+		return this.axes;
+	}
 	_constraintsFromBbox({
 		polygon
 	}: {
@@ -31,6 +45,7 @@ export class Trajectory extends BaseDomain<TrajDomain> {
 	_applySubset(indices: Map<string, Set<number>>): this | undefined {
 		const { composite } = Object.fromEntries(indices);
 		if (!composite.size) return undefined;
+		//@ts-expect-error ignore type collision
 		this.axes.composite.values = this.axes.composite.values.filter((_, i) => composite.has(i));
 		return this;
 	}

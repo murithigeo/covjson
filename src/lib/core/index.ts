@@ -1,5 +1,5 @@
 import { Coverage } from './coverage.ts';
-import type { CoverageJSON, Domain, NdArray, TiledNdArray } from 'coveragejson';
+import type { CoverageJSON, NdArray, TiledNdArray } from 'coveragejson';
 import { CoverageCollection } from './coverage-collection.ts';
 import { getDomain } from './domain/index.ts';
 import { Range } from './ranges.ts';
@@ -33,14 +33,8 @@ export default function getCoverageJson<T extends CoverageJSON>(
 	}
 }
 
-export type DenormalizedCoverage<D extends Domain = Domain> = ReturnType<
-	Coverage<D>['denormalize']
->;
 /**
  * A function to be called when the current indices on the coverage change.
  * For integrating UI with mapping libraries i.e. to change view of the map or to highlight the clicked axis values
  */
-export type OnIndicesChange = (
-	coverage: Coverage | DenormalizedCoverage,
-	indices: Map<string, number>
-) => void;
+export type OnIndicesChange = (coverage: Coverage, indices: Map<string, number>) => void;

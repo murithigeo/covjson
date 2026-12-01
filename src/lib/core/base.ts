@@ -23,9 +23,11 @@ export abstract class Base<T> {
 	/**
 	 * Copies the arguments used to instantiate the class
 	 * For most cases, this maybe used to return a "clean" Domain,Coverage,CoverageCollection
+	 * Use normalize to convert axis to get Regularly Spaced Axis wheneve possible
 	 */
-	abstract toJSON(referencing?: boolean): T;
+	abstract toJSON(normalize?: boolean): T;
 
+	abstract _normalize(): T;
 	/**
 	 * Returns a new instance of this class using return of the toJSON method
 	 * Useful for when you want a "unique" object especially when getting objects in different reprojections

@@ -2,10 +2,13 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { isNull, isUndefined } from '#lib/core/index.js';
 	import type { Axis, Data, TableProps } from '../types.js';
+	import { getCovCtx } from './ctx.svelte.js';
 
-	let { data = $bindable(), key, categoric, axesSize, resolver, totalSize }: TableProps = $props();
+	let { data = $bindable(), key, stats, categoric }: TableProps = $props();
+
+	const ctx = getCovCtx();
 	let _axes = $derived(
-		axesSize
+		ctx.axesSize
 			.entries()
 			.filter(([, size]) => size > 0)
 			.toArray()
@@ -15,7 +18,7 @@
 
 <Table.Root class="table-auto">
 	<Table.Caption>
-		Tabulated {key} data. {data.length}/{totalSize ?? '--'} values loaded
+		Tabulated {key} data. {data.length}/{stats?.totalSize ?? '--'} values loaded
 	</Table.Caption>
 
 	<Table.Header>
@@ -76,7 +79,7 @@
 		 * The rowspan of the axis name index
 		 */
 		rowspan: number;
-		axisName: Axis;
+		axisName: Axis | string;
 	}[];
 })}
 	{@const [axisName, max] = _axes[depth]}
@@ -109,7 +112,12 @@
 								rowspan={cell.rowspan}
 								class="border align-middle break-all whitespace-normal"
 							>
-								{resolver(cell.axisName, cell.index)}
+								{@const value = ctx.resolve(cell.axisName, cell.index, false)}
+								{#if typeof value === 'object'}
+									{JSON.stringify(Object.values(value))}
+								{:else}
+									{value}
+								{/if}
 							</Table.Cell>
 						{/each}
 					{/if}

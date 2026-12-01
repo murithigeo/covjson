@@ -10,7 +10,7 @@ const grid = await load<G>('https://covjson.org/playground/coverages/grid-domain
 	(domain) => new Grid(domain)
 );
 describe('Axes [de]normalization', () => {
-	const g1 = grid.clone().denormalize();
+	const g1 = grid.clone();
 	it('denormalizes axes', () => {
 		expect(g1.axes.x).toEqual({
 			values: expect.arrayContaining(denormalizeNumAxis(grid.axes.x).values)
@@ -22,7 +22,7 @@ describe('Axes [de]normalization', () => {
 	it('normalizes axes if possible', () => {
 		const g2 = grid.clone();
 		g2.axes.z = { values: [20, 24, 40] };
-		g2.normalize();
+		const clone = g2.clone().toJSON(true);
 
 		expect(g2.axes.x).toEqual(grid.axes.x);
 		expect(g2.axes.y).toEqual(grid.axes.y);
@@ -31,25 +31,23 @@ describe('Axes [de]normalization', () => {
 });
 describe.skip('Axes Bounds', () => {});
 describe('Reprojection', async () => {
-	const clone = (
-		await new Grid({
-			type: 'Domain',
-			domainType: 'Grid',
-			axes: {
-				x: { num: 6, start: 0, stop: -5 },
+	const clone = await new Grid({
+		type: 'Domain',
+		domainType: 'Grid',
+		axes: {
+			x: { num: 6, start: 0, stop: -5 },
 
-				y: { num: 5, start: 0, stop: 20 },
-				z: { values: [10, 20, 30] },
-				t: { values: ['2021', '2022', '2024'] }
-			},
-			referencing: [
-				{
-					coordinates: ['x', 'y'],
-					system: { type: 'GeographicCRS', id: 'OGC:CRS84' }
-				}
-			]
-		}).reproject({ crs: { id: 'EPSG:32737', z: false } })
-	).denormalize();
+			y: { num: 5, start: 0, stop: 20 },
+			z: { values: [10, 20, 30] },
+			t: { values: ['2021', '2022', '2024'] }
+		},
+		referencing: [
+			{
+				coordinates: ['x', 'y'],
+				system: { type: 'GeographicCRS', id: 'OGC:CRS84' }
+			}
+		]
+	}).reproject({ crs: { id: 'EPSG:32737', z: false } });
 	it('x/y unequal no. of elements are reprojected correctly', () => {
 		const expectedX = [
 			-4223032.968188589, -4341063.548049857, -4403892.922912131, -4406750.002024334,
@@ -103,6 +101,6 @@ describe('.subset', async () => {
 	/**
 	 * todo if no bounds, calc bounds and reproject them when required
 	 */
-	it('retains old bounds', () => {});
+	it('retains old bounds');
 	it.skip('.subsetByBbox:3D');
 });

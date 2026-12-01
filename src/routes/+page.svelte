@@ -11,13 +11,11 @@
 	import type { MaplibrePlugin, MaplibrePluginOptions } from '#lib/plugin-maplibre/index.js';
 	import type { Colors } from '#lib/plugin-ui/types.d.js';
 	import CoverageComponent from '#lib/plugin-ui/Coverage.svelte';
-	import {
-		makeCoverageIndicesReactive,
-		getRandomColor
-	} from '#lib/plugin-ui/coverage/utils.svelte.js';
-	import preloads from '../site/preview/data';
 
-	let data = $state<MaplibrePluginOptions['data']>(preloads['Grid Tiled']);
+	import preloads from '../site/preview/data';
+	import { getRandomColor } from '#lib/plugin-ui/coverage/ctx.svelte.ts';
+
+	let data = $state<MaplibrePluginOptions['data']>(preloads['Sample.Grid Multi ZT']);
 	let coverages = $state<Array<Coverage>>([]);
 
 	let colors = $state<Colors>({});
@@ -31,13 +29,14 @@
 	};
 
 	function updateCoverages(covs: Coverage[], replaceAll?: boolean) {
-		if (replaceAll) coverages = covs.map((c) => makeCoverageIndicesReactive(c));
+		if (replaceAll)
+			coverages = covs; //.map((c) => makeCoverageIndicesReactive(c));
 		else
 			for (const cov of covs) {
 				let idx = coverages.findIndex((c) => cov.uuid === c.uuid);
 				if (idx >= 0) {
 					coverages[idx].indices = cov.indices;
-				} else coverages.push(makeCoverageIndicesReactive(cov));
+				} else coverages.push(cov);
 			}
 
 		for (const k of covs.flatMap((c) => [...c.ranges.keys(), ...c._ranges.keys()])) {
