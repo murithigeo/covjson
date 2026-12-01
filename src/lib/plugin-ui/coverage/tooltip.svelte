@@ -1,53 +1,40 @@
 <script lang="ts">
 	import { Tooltip } from 'layerchart';
-	import type { Axis, Data, TooltipProps } from '../types.js';
-	import { CustomDate, isNull, isUndefined, type DataRow } from '#lib/core/index.js';
+	import type { Data, TooltipProps, Axis } from '../types.js';
+	import { CustomDate, isUndefined, type DataRow } from '#lib/core/index.js';
 	import type { ComponentProps } from 'svelte';
+	import { getCovCtx } from './ctx.svelte.js';
+	import { SvelteMap } from 'svelte/reactivity';
 
 	type TooltipItemProps = ComponentProps<typeof Tooltip.Item>;
-	let {
-		colors,
-		series,
-		active,
-		tooltip = $bindable(),
-		data,
-		context,
-		resolver,
-		format = (k, v) => v?.toString(),
-		rangeIds,
-		axesSize,
-		labels
-	}: TooltipProps = $props();
+	let { active, context, series }: TooltipProps = $props();
 
+	const ctx = getCovCtx();
 	let visibleSeries = $derived.by(() => {
 		let keys: string[];
 		if (context.series.highlightKey) keys = [context.series.highlightKey];
 		else keys = context.series.visibleSeries.map(({ key }) => key);
 		return keys.map((v) => Number(v));
 	});
-
+	let tooltip = $state<Array<DataRow>>([]);
 	let resolvedTipData = $derived.by(() => {
 		let _data: DataRow | null = context.tooltip.data;
 		if (!_data) return [];
 		if (!series) return [_data];
 
-		const indices = axesSize
+		const indices = ctx.axesSize
 			.keys()
 			.filter((k) => k !== series)
 			.map((key) => [key, _data[key] ?? 0] as const)
 			.toArray();
-		return data
+		return ctx.chartData
 			.filter((d) => visibleSeries.map((d) => Number(d)).includes(d[series]!))
 			.filter((d) => indices.every(([k, i]) => d[k] === i));
 	});
-	const resolveAndFormat = (an: Axis, idx?: number) => {
-		const value = resolver(an, idx ?? 0, 'chart');
-		if (value instanceof CustomDate) return value.value;
-		if (typeof value === 'number' && labels[an]) return `${value}${labels[an].unit}`;
-		return value;
-	};
+
 	const setTooltip = (r: Data) => {
 		tooltip = r;
+		ctx.tooltip = r;
 	};
 
 	$effect(() => setTooltip(resolvedTipData));
@@ -63,28 +50,50 @@
 			let header: { label: string; value: unknown } | undefined = undefined;
 			if (series) {
 				header = {
-					value: resolveAndFormat(series, row[series]),
-					label: labels[series]?.title || series
+					value: ctx.resolve(series, row[series]!, true),
+					label: ctx.coverage?.referencing?.csAxes.get(series)?.name.query()?.value ?? series
 				};
 			}
 			return {
 				header,
-				rows: rangeIds.map((key) => {
-					let value = row[key];
-					if (isNull(value)) value = 'No Data';
-					else value = format(key, value) || value;
+				rows: ctx.rangeIds.map((key) => {
+					const value = ctx.format(key, row[key]);
 					return {
 						key,
 						value,
 						category: row[`${key}:cat`],
 						get color() {
-							if (!this.category) return colors[key].default;
-							return colors[key][this.category] ?? colors[key].default;
+							const color = ctx.colors.get(key)!;
+							return (this.category && color[this.category]) || color.default;
 						}
 					};
 				})
 			};
 		});
+	});
+
+	let header = $derived.by(() => {
+		const header = new SvelteMap<string, string>();
+		const ref = tooltip.at(0);
+
+		if (!ref) return header;
+		const axes = ctx.axesSize
+			.entries()
+			.filter(([, size]) => size > 0)
+			.filter(([an]) => an !== series)
+			.toArray()
+			.sort(([, a], [, b]) => a - b);
+		for (const [axisName] of axes) {
+			let resolve = ctx.resolve(axisName, ref[axisName as Axis] ?? 0, true);
+			if (!resolve) continue;
+			if (resolve instanceof CustomDate) resolve = resolve.value;
+			if (typeof resolve === 'string') {
+				header.set(axisName, resolve);
+				continue;
+			}
+			for (const [k, v] of Object.entries(resolve)) header.set(k, v);
+		}
+		return header;
 	});
 </script>
 
@@ -92,17 +101,12 @@
 	<Tooltip.Root pointerEvents portal={false} class="rounded-none">
 		<Tooltip.Header>
 			<Tooltip.List class="w-full">
-				{#each axesSize
-					.entries()
-					.filter(([, s]) => s > 0)
-					.filter(([an]) => an !== series)
-					.toArray()
-					.sort(([, a], [, b]) => a - b) as [an] (an)}
+				{#each header as [key, value] (key)}
 					<Tooltip.Item
 						{valueAlign}
 						{classes}
-						label={labels[an]?.title || an}
-						value={resolveAndFormat(an, tooltip[0][an])}
+						label={ctx.coverage?.referencing?.csAxes.get(key)?.name.query()?.value ?? key}
+						{value}
 					/>
 				{/each}
 			</Tooltip.List>

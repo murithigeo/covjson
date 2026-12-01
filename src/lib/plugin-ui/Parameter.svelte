@@ -41,7 +41,7 @@
 				<Badge {variant}>{dataType}</Badge>
 			{/if}
 			{#if parameter.unit?.symbol?.value}
-				<Badge {variant}>{parameter.unit.symbol.value}</Badge>
+				<Badge {variant} class="content-center">{parameter.unit.symbol.value}</Badge>
 			{/if}
 			<Colour color={color?.default} />
 		</Card.Title>

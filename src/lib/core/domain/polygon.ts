@@ -1,21 +1,34 @@
-import { BaseDomain } from './base-domain.js';
+import { BaseDomain } from './base-domain.ts';
 import type {
 	Polygon as PolygonDomain,
 	PolygonSeries as PolySeriesD,
 	MultiPolygon as MP,
 	MultiPolygonSeries as MPs,
-	Position
+	Position,
+	LinearRing
 } from 'coveragejson';
-import type { Referencing } from '../referencing.js';
+import type { Referencing } from '../referencing.ts';
 import inside from 'point-in-polygon-hao';
 import type { Polygon as PolygonGeometry } from 'geojson';
+import type { GraduatedIndices, Indices } from '../types';
+import intersects from '@turf/boolean-intersects';
 
-abstract class Base<T extends PolygonDomain | PolySeriesD | MP | MPs> extends BaseDomain<T> {
+export abstract class BasePolygon<
+	T extends PolygonDomain | PolySeriesD | MP | MPs
+> extends BaseDomain<T> {
+	resolveAxisIndex(axis: 'composite' | 'z', i: number): LinearRing | string | undefined {
+		const value = this.axes[axis]?.values.at(i);
+		if (typeof value !== 'number') return value;
+		return this.referencing?.csAxes.get(axis)?.unit.format(value) || value.toString();
+	}
 	get axesSize(): Map<keyof T['axes'], number> {
 		return new Map()
 			.set('composite', this.axes.composite.values.length)
 			.set('t', this.t.length)
 			.set('z', this.z.length);
+	}
+	_axesNormalize(): T['axes'] {
+		return this.axes;
 	}
 	_reproject(referencing: Referencing): this {
 		for (let oi = 0; oi < this.axes.composite.values.length; oi++) {
@@ -55,10 +68,38 @@ abstract class Base<T extends PolygonDomain | PolySeriesD | MP | MPs> extends Ba
 		if (typeof ref === 'string') indices.set('t', this.tIndex(ref));
 		return indices;
 	}
+	_constraintsFromBbox({
+		polygon
+	}: {
+		polygon: PolygonGeometry;
+		z: GraduatedIndices | undefined;
+	}): Record<string, Indices> {
+		const results: Record<string, number[]> = {};
+
+		results.composite = [];
+		for (let i = 0; i < this.axes.composite.values.length; i++) {
+			if (!intersects(polygon, { type: 'Polygon', coordinates: this.axes.composite.values[i] })) {
+				continue;
+			}
+			results.composite.push(i);
+		}
+
+		return results;
+	}
+
+	_applySubset(indices: Map<string, Set<number>>): this | undefined {
+		const { composite, t } = Object.fromEntries(indices);
+		if (!composite.size) return undefined;
+
+		this.axes.composite.values = this.axes.composite.values.filter((_, i) => composite.has(i));
+		if (this.axes.t) this.axes.t.values = this.axes.t.values.filter((_, i) => t.has(i));
+
+		return this;
+	}
 }
 
-export class Polygon extends Base<PolygonDomain> {
-	denormalize(): this {
+export class Polygon extends BasePolygon<PolygonDomain> {
+	_normalize(): PolygonDomain {
 		return this;
 	}
 
@@ -70,8 +111,8 @@ export class Polygon extends Base<PolygonDomain> {
 	}
 }
 
-export class PolygonSeries extends Base<PolySeriesD> {
-	denormalize(): this {
+export class PolygonSeries extends BasePolygon<PolySeriesD> {
+	_normalize(): this {
 		return this;
 	}
 
@@ -83,8 +124,8 @@ export class PolygonSeries extends Base<PolySeriesD> {
 	}
 }
 
-export class MultiPolygon extends Base<MP> {
-	denormalize(): this {
+export class MultiPolygon extends BasePolygon<MP> {
+	_normalize(): this {
 		return this;
 	}
 
@@ -96,11 +137,7 @@ export class MultiPolygon extends Base<MP> {
 	}
 }
 
-export class MultiPolygonSeries extends Base<MPs> {
-	denormalize(): this {
-		return this;
-	}
-
+export class MultiPolygonSeries extends BasePolygon<MPs> {
 	get geometry(): GeoJSON.MultiPolygon {
 		return {
 			type: 'MultiPolygon',

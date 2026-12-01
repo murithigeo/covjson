@@ -1,4 +1,4 @@
-import type { DomainTypes, Position, NdArray, Domain } from 'coveragejson';
+import type { DomainTypes, Position, NdArray, Domain, I18N, Unit } from 'coveragejson';
 import { Range } from './ranges';
 import type { BBox } from 'geojson';
 
@@ -39,10 +39,11 @@ export interface CoverageProperties<DT extends DomainTypes> {
  * Can be a Map if you dont know the actual arrangement of the Range's axisNames or want the range to normalize
  * Pass a position to que
  */
-export type RangeIndices = Map<string, number> | number[];
+export type RangeIndices = Map<string, number> | Record<string, number> | number[];
 
 export interface QueryOptions {
-	axisNames?: Record<string, Indices>;
+	signal?: AbortSignal;
+	axisNames?: Record<string, Indices> | Map<string, Set<number>>;
 	/**
 	 * The ranges to query
 	 */
@@ -58,7 +59,7 @@ export type GetDataOptions = Omit<QueryOptions, 'axisNames'>;
 /**
  * In case of object, the values are inclusive
  */
-export type Indices = boolean | number[] | GraduatedIndices;
+export type Indices = boolean | number[] | GraduatedIndices | number;
 
 export type DataValue = string | number;
 
@@ -159,3 +160,12 @@ export type GraduatedIndices = {
 	 */
 	step?: number;
 };
+
+/**
+ * While not explicitly supported, clients are using it so support it
+ */
+export interface CoordinateSystemAxis {
+	name: I18N;
+	direction?: string;
+	unit: Unit;
+}

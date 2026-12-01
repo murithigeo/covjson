@@ -3,12 +3,14 @@ import type { Grid as G } from 'coveragejson';
 import { denormalizeNumAxis } from './utils';
 import { Grid } from './grid';
 import { load } from '../load';
+import { Coverage } from '../coverage';
+import { bboxToPolygon } from '../utils';
 
 const grid = await load<G>('https://covjson.org/playground/coverages/grid-domain-bng.covjson').then(
 	(domain) => new Grid(domain)
 );
 describe('Axes [de]normalization', () => {
-	const g1 = grid.clone().denormalize();
+	const g1 = grid.clone();
 	it('denormalizes axes', () => {
 		expect(g1.axes.x).toEqual({
 			values: expect.arrayContaining(denormalizeNumAxis(grid.axes.x).values)
@@ -20,7 +22,7 @@ describe('Axes [de]normalization', () => {
 	it('normalizes axes if possible', () => {
 		const g2 = grid.clone();
 		g2.axes.z = { values: [20, 24, 40] };
-		g2.normalize();
+		const clone = g2.clone().toJSON(true);
 
 		expect(g2.axes.x).toEqual(grid.axes.x);
 		expect(g2.axes.y).toEqual(grid.axes.y);
@@ -29,25 +31,23 @@ describe('Axes [de]normalization', () => {
 });
 describe.skip('Axes Bounds', () => {});
 describe('Reprojection', async () => {
-	const clone = (
-		await new Grid({
-			type: 'Domain',
-			domainType: 'Grid',
-			axes: {
-				x: { num: 6, start: 0, stop: -5 },
+	const clone = await new Grid({
+		type: 'Domain',
+		domainType: 'Grid',
+		axes: {
+			x: { num: 6, start: 0, stop: -5 },
 
-				y: { num: 5, start: 0, stop: 20 },
-				z: { values: [10, 20, 30] },
-				t: { values: ['2021', '2022', '2024'] }
-			},
-			referencing: [
-				{
-					coordinates: ['x', 'y'],
-					system: { type: 'GeographicCRS', id: 'OGC:CRS84' }
-				}
-			]
-		}).reproject({ crs: { id: 'EPSG:32737', z: false } })
-	).denormalize();
+			y: { num: 5, start: 0, stop: 20 },
+			z: { values: [10, 20, 30] },
+			t: { values: ['2021', '2022', '2024'] }
+		},
+		referencing: [
+			{
+				coordinates: ['x', 'y'],
+				system: { type: 'GeographicCRS', id: 'OGC:CRS84' }
+			}
+		]
+	}).reproject({ crs: { id: 'EPSG:32737', z: false } });
 	it('x/y unequal no. of elements are reprojected correctly', () => {
 		const expectedX = [
 			-4223032.968188589, -4341063.548049857, -4403892.922912131, -4406750.002024334,
@@ -72,7 +72,7 @@ describe('Cloning', () => {
 describe('BBox/Polygon Generation', () => {
 	it('Expect that the length of bboxes is exactly x.values.length-1*y.values.length', () => {
 		//@ts-expect-error sure we can denormalize but for what
-		const len = grid.axes.x.num * grid.axes.y.num;
+		const len = grid.axesSize.get('x') * grid.axesSize.get('y');
 		expect(grid.bboxes.length).toBe(len);
 		expect(grid.polygons.length).toBe(len);
 	});
@@ -82,4 +82,25 @@ describe('BBox/Polygon Generation', () => {
 			expect(feature.bbox).toEqual(bbox);
 		}
 	);
+});
+
+describe('.subset', async () => {
+	const grid = await Coverage.load<G>(
+		'https://covjson.org/playground/coverages/grid-tiled.covjson'
+	);
+
+	it('.subsetByIndex', () => {
+		const clone = grid.clone().domain.subset({ x: [0, 1, 3] });
+		expect(clone?.axes.x).toMatchObject({ values: [-100, -77.77777777, -33.33333333] });
+		expect(clone?.axes.y).toMatchObject(denormalizeNumAxis(grid.domain.axes.y));
+	});
+	it('.subsetByBbox', () => {
+		const indices = grid.clone().domain._constraintsFromBbox(bboxToPolygon([0, -2, 42, 5]));
+		expect(indices).toMatchObject({ x: [4, 5, 6] });
+	});
+	/**
+	 * todo if no bounds, calc bounds and reproject them when required
+	 */
+	it('retains old bounds');
+	it.skip('.subsetByBbox:3D');
 });

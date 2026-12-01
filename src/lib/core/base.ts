@@ -1,5 +1,8 @@
-import { Referencing, type ReferencingOptions } from './referencing.js';
+import { Referencing, type ReferencingOptions } from './referencing.ts';
 import type { ReferenceSystemConnection } from 'coveragejson';
+import type { Indices } from './types';
+import type { BBox } from 'geojson';
+import { bboxToPolygon } from './utils.ts';
 
 export abstract class Base<T> {
 	abstract referencing: Referencing | undefined;
@@ -20,9 +23,11 @@ export abstract class Base<T> {
 	/**
 	 * Copies the arguments used to instantiate the class
 	 * For most cases, this maybe used to return a "clean" Domain,Coverage,CoverageCollection
+	 * Use normalize to convert axis to get Regularly Spaced Axis wheneve possible
 	 */
-	abstract toJSON(referencing?: boolean): T;
+	abstract toJSON(normalize?: boolean): T;
 
+	abstract _normalize(): T;
 	/**
 	 * Returns a new instance of this class using return of the toJSON method
 	 * Useful for when you want a "unique" object especially when getting objects in different reprojections
@@ -40,4 +45,32 @@ export abstract class Base<T> {
 	 * Get elevation (z) values within the object
 	 */
 	abstract get z(): number[];
+
+	/**
+	 * Get a smaller view of the object
+	 */
+	subset(
+		constraints: BBox | Record<string, Indices>
+	): Promise<this | undefined> | this | undefined {
+		if (Array.isArray(constraints)) {
+			constraints = this._constraintsFromBbox(bboxToPolygon(constraints));
+		}
+		return this._applySubset(this._parseConstraints(constraints));
+	}
+
+	// Add subset by time
+
+	/**
+	 *
+	 * @param constraints An object specifying which axis indices to load
+	 * Note that the elements in the return must be unique
+	 */
+	abstract _parseConstraints(constraints: Record<string, Indices>): Map<string, Set<number>>;
+	abstract _constraintsFromBbox({
+		polygon,
+		z
+	}: ReturnType<typeof bboxToPolygon>): Record<string, Indices>;
+	abstract _applySubset(
+		constraints: Map<string, Set<number>>
+	): Promise<this | undefined> | this | undefined;
 }

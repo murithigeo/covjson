@@ -8,13 +8,13 @@ import type {
 	PolygonSeries,
 	VerticalProfile,
 	Trajectory,
-	RegularlySpacedAxis,
 	Section
 } from 'coveragejson';
-import { Base } from '../base.js';
-import { Referencing } from '../referencing.js';
-import { indexOfNearest } from '../utils.js';
-import type { Reference } from '../types';
+import { Base } from '../base.ts';
+import { Referencing } from '../referencing.ts';
+import { axisOptionsToList, bboxToPolygon, indexOfNearest } from '../utils.ts';
+import type { Indices, Reference } from '../types';
+import type { BBox } from 'geojson';
 
 export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	type: D['type'];
@@ -45,24 +45,22 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	/**
 	 * Note that this is a clone of the class's core deets
 	 */
-	toJSON(): D {
+	toJSON(normalize = true): D {
+		const copy = this._normalize();
+		if (!normalize) copy.axes = { ...this.axes };
+		return JSON.parse(JSON.stringify(copy));
+	}
+
+	_normalize(): D {
 		return {
-			type: this.type,
+			type: 'Domain',
 			domainType: this.domainType,
-			axes: JSON.parse(JSON.stringify(this.axes)),
+			axes: { ...this._axesNormalize() },
 			referencing: this.referencing?.toJSON()
 		} as D;
 	}
-	/**
-	 * If applicable, converts any "primitive" axis to @see {RegularlySpacedAxis}
-	 */
-	normalize(): this {
-		return this;
-	}
+	abstract _axesNormalize(): D['axes'];
 
-	abstract denormalize(): Omit<this, 'axes'> & {
-		axes: { [axisName in keyof D['axes']]: Exclude<D['axes'][axisName], RegularlySpacedAxis> };
-	};
 	/**
 	 * Get the geojson representation of the domain's "horizontal" values
 	 */
@@ -84,4 +82,24 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 		return indexOfNearest(this.z, z);
 	}
 	abstract queryIndices(ref: Reference): Map<keyof D['axes'], number>;
+	subset(constraints: BBox | Record<string, Indices>): this | undefined {
+		if (Array.isArray(constraints)) {
+			constraints = this._constraintsFromBbox(bboxToPolygon(constraints));
+		}
+		return this._applySubset(this._parseConstraints(constraints));
+	}
+	_parseConstraints(constraints: Record<string, Indices>): Map<string, Set<number>> {
+		const _constraints = new Map<string, Set<number>>();
+		for (const [axisName, size] of this.axesSize) {
+			if (!size) continue; // Ignore 0D axes
+			let constraint = constraints[axisName as string] ?? true; // Load all axes values if not explicitly set
+			constraint = axisOptionsToList(size, constraint);
+			if (!constraint.length) constraint = [0]; // Dont loose all info especially for 1D axes
+			_constraints.set(axisName as string, new Set(constraint.sort()));
+		}
+
+		return _constraints;
+	}
+	abstract _applySubset(constraints: Map<string, Set<number>>): this | undefined;
+	abstract resolveAxisIndex(axis: keyof D['axes'], i: number): unknown;
 }

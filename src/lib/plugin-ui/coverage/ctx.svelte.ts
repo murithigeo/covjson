@@ -1,0 +1,280 @@
+import type { Coverage } from '#lib/core/coverage.ts';
+import { getContext, onDestroy, setContext } from 'svelte';
+import type {
+	Axis,
+	ChartDimension,
+	CoverageProps,
+	Formatters,
+	ParameterColor,
+	RangeStatistics
+} from '../types';
+import {
+	axisOptionsToList,
+	cartesianProduct,
+	CustomDate,
+	type DataRow,
+	isNull,
+	isUndefined,
+	minMax,
+	Range
+} from '#lib/core/index.ts';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+
+export class CoverageContext {
+	coverage = $state<Coverage>();
+	formatters: Formatters;
+	indices = $derived(new SvelteMap(this.coverage?.indices));
+	selected: string[];
+	rangeIds = $derived(this.coverage?.rangeIds.filter((id) => this.selected.includes(id)) || []);
+	config = new SvelteMap<ChartDimension, Axis>();
+	axisNames = new SvelteMap<string, SvelteSet<number>>();
+	axesSize = $derived(new SvelteMap(this.coverage?.axesSize));
+	stats = new SvelteMap<string, RangeStatistics>();
+	colors = new SvelteMap<string, ParameterColor>();
+	tooltip = $state<Array<DataRow>>([]);
+	data = new SvelteMap<ReturnType<typeof this.buildDataKey>, DataRow>();
+	chartData = $derived.by(() => {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const config = new Set(this.config.values());
+		const axisNames = this.axesSize.keys().toArray() as Axis[];
+		const indices = axisNames.map((an) => {
+			let set = new SvelteSet<number>();
+			if (!config.has(an)) set.add(this.indices.get(an) ?? 0);
+			else if (this.axisNames.has(an)) set = this.axisNames.get(an)!;
+			else set = new SvelteSet(axisOptionsToList(this.axesSize.get(an)));
+			return [...set];
+		});
+		return cartesianProduct(...indices)
+			.map((idx) => this.buildDataKey(idx.reduce((l, r, i) => ({ ...l, [axisNames[i]]: r }), {})))
+			.map((key) => this.data.get(key))
+			.filter((v) => !isUndefined(v));
+	});
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	resolutionCache = new Map<string, ReturnType<Coverage['resolveAxisIndex']>>();
+	constructor(args: CoverageProps) {
+		if (!(args.coverage.indices instanceof SvelteMap)) makeIndicesReactive(args.coverage);
+		this.coverage = args.coverage;
+		this.selected = args.selected || this.coverage.rangeIds;
+		Object.entries(args.colors || {}).forEach(([k, colors]) => this.colors.set(k, colors));
+		this.formatters = args.formatters;
+		this.setAxesConfig();
+
+		$effect(() => {
+			this.coverage?.ranges.forEach((val, key) => {
+				if (val.type === 'TiledNdArray') return; // handled by callback
+				if (this.stats.has(key)) return; // Nothing changed so return;
+				this.updateRangeStats(key, val);
+			});
+		});
+
+		$effect(() => {
+			const controller = new AbortController();
+			this.coverage
+				?.query(this.coverage.indices, {
+					axisNames: this.axisNames,
+					ranges: this.coverage.rangeIds,
+					cb: (name, range) => this.updateRangeStats(name, range),
+					signal: controller.signal
+				})
+				.then((rows) => this.updateCache(rows));
+		});
+		$effect(() => {
+			for (const rangeId of this.rangeIds) {
+				if (this.colors.has(rangeId)) continue;
+				this.colors.set(rangeId, { default: getRandomColor() });
+			}
+		});
+		onDestroy(() => {
+			this.coverage = undefined;
+			this.axisNames.clear();
+			this.config.clear();
+			this.data.clear();
+			this.stats.clear();
+			this.tooltip = [];
+			this.colors.clear();
+		});
+	}
+	setProp<K extends keyof this, V extends this[K]>(k: K, v: V) {
+		this[k] = v;
+	}
+	resolve(axisName: Axis | string, idx: number, chart: boolean) {
+		const key = `${axisName}:${idx}:${chart}`;
+		if (this.resolutionCache.has(key)) return this.resolutionCache.get(key);
+		const value = this.coverage?.resolveAxisIndex(axisName, idx);
+
+		if (Array.isArray(value))
+			return this.formatters.polygonName?.(idx, value) || JSON.stringify(value, null, 2);
+		if (chart) {
+			if (typeof value === 'string' && axisName === 't') return new CustomDate(value);
+			if (typeof value === 'object' && !Array.isArray(value)) return new CustomDate(value.t);
+		}
+		// this.resolutionCache.set(key, value);
+		return value;
+	}
+
+	setAxesConfig() {
+		const setDimension = (dim: ChartDimension, axis: Axis) => {
+			const size = this.coverage?.axesSize.get(axis);
+			if (!size) return { setDimension };
+			this.config.set(dim, axis);
+			this.axisNames.set(axis, new SvelteSet([...Array(size).keys()]));
+			return { setDimension };
+		};
+		const { z, t } = Object.fromEntries(this.axesSize || []);
+		switch (this.coverage?.domainType) {
+			case 'Grid':
+				if (t) {
+					setDimension('x', 't');
+					if (z) setDimension('series', 'z');
+				} else if (z) {
+					setDimension('x', 'z');
+				}
+
+				break;
+			case 'Section':
+				setDimension('x', 'z').setDimension('series', 'composite');
+				break;
+			case 'Trajectory':
+				setDimension('x', 'composite').setDimension('series', 'z');
+				break;
+			case 'VerticalProfile':
+				setDimension('x', 'z');
+				break;
+			case 'MultiPolygonSeries':
+			case 'PolygonSeries':
+			case 'MultiPointSeries':
+			case 'PointSeries':
+				setDimension('x', 't');
+				if (this.coverage.domainType !== 'PointSeries') setDimension('series', 'composite');
+				break;
+			case 'MultiPolygon':
+			case 'Polygon':
+				setDimension('x', (t && 't') || (z && 'z') || 'composite');
+				break;
+			case 'Point':
+				setDimension('x', (t && 't') || 'z');
+				break;
+			case 'MultiPoint':
+				setDimension('x', (t && 't') || 'composite');
+		}
+	}
+	updateRangeStats(id: string, range: Range) {
+		if (range.dataType === 'string') {
+			if (!this.stats.has(id))
+				this.stats.set(id, {
+					'data-type': range.dataType,
+					median: calculateMedian([
+						...range.values
+							.map((v) => (isNull(v) ? '' : v))
+							.sort((a, b) => a.toString().localeCompare(b.toLocaleString()))
+					]),
+					totalSize: range.totalSize
+				});
+			return;
+		}
+		const stats: RangeStatistics = {
+			'data-type': range.dataType,
+			totalSize: range.totalSize
+		};
+		const values = range.values as Array<number | null>;
+		[stats.min, stats.max] = minMax(values);
+		stats.frequency = this.coverage?.parameters.get(id)?.bin(values);
+		const vals = [...values].map((v) => (isNull(v) ? 0 : v)).sort((a, b) => a - b);
+		stats.mean = vals.reduce((l, r) => l + r) / range.totalSize;
+		stats.median = calculateMedian([...vals]);
+
+		this.stats.set(id, stats);
+	}
+	buildDataKey(indices: Map<string, string> | DataRow) {
+		if (indices instanceof Map) indices = Object.fromEntries(indices);
+		return this.axesSize
+			.entries()
+			.map(([an]) => [an, indices[an] ?? 0].join('='))
+			.toArray()
+			.join('|');
+	}
+
+	updateCache(rows: DataRow[]) {
+		for (const row of rows) {
+			const key = this.buildDataKey(row);
+			const record = this.data.get(key);
+			if (!record) {
+				this.data.set(key, row);
+				continue;
+			}
+			for (const id of this.rangeIds) {
+				if (!isUndefined(record[id])) continue;
+				const value = row[id];
+				const parameter = this.coverage?.parameters.get(id);
+				if (parameter && parameter.categoryEncoding) {
+					record[id + ':cat'] = isNull(value) ? '' : (parameter.getCategory(value)?.id ?? '');
+				}
+				record[id] = value;
+			}
+
+			this.data.set(key, record);
+		}
+	}
+	updateColor(id: string, colors?: ParameterColor) {
+		if (!colors) colors = { default: getRandomColor() };
+		this.colors.set(id, { ...colors, ...(this.colors.get(id) || {}) });
+	}
+	format(id: string, val: string | number | null) {
+		if (isNull(val)) return 'NULL';
+		if (typeof val === 'string') return val;
+		return this.coverage?.parameters.get(id)?.unit?.format(val) ?? val.toString();
+	}
+}
+
+const SYMBOL = Symbol('COVERAGE');
+
+export const setCovCtx = (props: CoverageProps) => setContext(SYMBOL, new CoverageContext(props));
+export const getCovCtx = () => getContext<ReturnType<typeof setCovCtx>>(SYMBOL);
+
+/**
+ *
+ * @param vals Should be sorted
+ */
+export function calculateMedian<T extends string | number>(vals: Array<T>): T | null {
+	let index: [number, number] | number = Math.floor(vals.length / 2);
+	if (index % 2 === 0) index = [index, index - 1];
+	if (Array.isArray(index)) {
+		const [a, b] = [vals[index[0]], vals[index[1]]];
+		if (typeof a === 'string') return null;
+		return (((a as number) + (b as number)) / 2) as T;
+	}
+	return vals.at(index) ?? null;
+}
+
+class Box {
+	value = $state(new SvelteMap<string, number>());
+	constructor(v: Map<string, number>) {
+		v.forEach((v, k) => this.value.set(k, v));
+	}
+}
+
+export function makeIndicesReactive(cov: Coverage) {
+	const indices = new Box(cov.indices);
+	Object.defineProperty(cov, 'indices', {
+		get: () => indices.value,
+		set: (v) => {
+			indices.value = v;
+		},
+		configurable: true,
+		enumerable: true
+	});
+	return cov;
+}
+
+// Source - https://stackoverflow.com/a/1484514
+// Posted by Anatoliy, modified by community. See post 'Timeline' for change history
+// Retrieved 2026-08-20, License - CC BY-SA 3.0
+
+export function getRandomColor() {
+	const letters = '0123456789ABCDEF';
+	let color = '#';
+	for (let i = 0; i < 6; i++) {
+		color += letters[Math.floor(Math.random() * 16)];
+	}
+	return color;
+}

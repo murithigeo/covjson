@@ -1,4 +1,4 @@
-const prefix = 'https://covjson.org/playground/coverages';
+const prefix = '/playground/coverages';
 
 const names = [
 	'Grid Categorical',
@@ -13,8 +13,13 @@ const names = [
 	'PolygonSeries',
 	'Profile Collection',
 	'Profile',
-	'Trajectory'
+	'Trajectory',
+	'Sample.Grid Multi ZT',
+	'Sample.MetOcean',
+	'Sample.PointSeries',
+	'Sample.Section'
 ] as const;
+
 /**
  * https://github.com/covjson/playground
  */

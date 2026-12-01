@@ -1,40 +1,26 @@
-import type { Coverage as CRG, Domain, NdArray, Position } from 'coveragejson';
-import { Base } from './base.js';
-import { Parameter, ParameterGroup } from './parameters.js';
-import { BaseDomain, getDomain, isUndefined } from './domain/index.js';
-import { load } from './load.js';
-import type { InferDomainClass } from './domain/types.js';
-import { Referencing } from './referencing.js';
-import { Range } from './ranges.js';
+import type { Coverage as CRG, Domain, LinearRing, NdArray, Position } from 'coveragejson';
+import { Base } from './base.ts';
+import { Parameter, ParameterGroup } from './parameters.ts';
+import { BaseDomain, getDomain, isUndefined } from './domain/index.ts';
+import { load } from './load.ts';
+import type { InferDomainClass } from './domain/types.ts';
+import { Referencing } from './referencing.ts';
+import { Range } from './ranges.ts';
 import { nanoid } from 'nanoid';
-import { axisOptionsToList, cartesianProduct } from './utils.js';
-import type { Feature } from 'geojson';
+import { cartesianProduct } from './utils.ts';
+import type { Feature, Polygon } from 'geojson';
 import type {
 	CoverageOptions,
 	CoverageProperties,
 	DataRow,
 	GetDataOptions,
+	GraduatedIndices,
+	Indices,
 	QueryOptions,
 	Reference
-} from './types.js';
+} from './types.ts';
 
 export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
-	/**
-	 * Remote NdArrays.
-	 * Resolved when their keys are first fetched
-	 */
-	_ranges: Map<string, string>;
-	/**
-	 * All keys in ranges & _ranges
-	 */
-	rangeIds: string[];
-
-	get t() {
-		return this.domain.t;
-	}
-	get z(): number[] {
-		return this.domain.z;
-	}
 	type: 'Coverage';
 	id?: string | undefined;
 	domain: InferDomainClass<D>;
@@ -47,7 +33,6 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	indices: Map<string, number>;
 	options: CoverageOptions;
 	constructor(coverage: CRG<D | InferDomainClass<D>>, options: CoverageOptions = {}) {
-		super();
 		const {
 			type,
 			domain,
@@ -58,6 +43,8 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 			id,
 			...properties
 		} = coverage;
+		super(coverage);
+
 		this.type = type;
 		this.id = id;
 		this.domain = domain instanceof BaseDomain ? domain : getDomain<D>(domain);
@@ -82,6 +69,22 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		this.uuid = nanoid();
 		this.indices = new Map(Object.keys(this.domain.axes).map((k) => [k, 0]));
 		this.options = options;
+	}
+	/**
+	 * Remote NdArrays.
+	 * Resolve during data fetch to avoid cb hell
+	 */
+	_ranges: Map<string, string>;
+	/**
+	 * All keys in ranges & _ranges
+	 */
+	rangeIds: string[];
+
+	get t() {
+		return this.domain.t;
+	}
+	get z(): number[] {
+		return this.domain.z;
 	}
 
 	static async resolve<T extends Domain>(coverage: CRG<T | string>): Promise<CRG<T>> {
@@ -115,22 +118,16 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		return Coverage.resolve<T>(coverage).then((cov) => new Coverage(cov, options));
 	}
 
-	/**
-	 * Assumes that the domain contained has implemented the method
-	 */
-	denormalize(): Omit<this, 'domain'> & {
-		domain: ReturnType<InferDomainClass<D>['denormalize']>;
-	} {
-		this.domain.denormalize();
-		//@ts-expect-error doesnt agree with a denormalized
+	_normalize(): CRG<D> {
 		return this;
 	}
 
-	normalize(): this {
-		this.domain.normalize?.();
-		return this;
+	resolveAxisIndex(
+		axisName: string,
+		index: number
+	): string | undefined | LinearRing | Record<string, string> {
+		return this.domain.resolveAxisIndex(axisName as never, index);
 	}
-
 	get feature(): Feature<
 		InferDomainClass<D>['geometry'],
 		CoverageProperties<InferDomainClass<D>['domainType']>
@@ -154,7 +151,8 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	queryIndices(ref: Reference) {
 		const indices: Map<string, number> = this.domain.queryIndices(ref);
 		for (const [axisName, index] of indices) {
-			if (!this.axesSize.has(axisName)) indices.delete(axisName);
+			const size = this.axesSize.get(axisName);
+			if (!size) indices.delete(axisName);
 			if (index < 0) indices.set(axisName, 0);
 		}
 		return indices;
@@ -171,18 +169,19 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	/**
 	 * @todo add explicit types that it returns {ranges:Record<string,NdArray>}
 	 */
-	toJSON(): CRG<D> {
-		//@ts-expect-error domainType conflict upstream
-		return structuredClone({
+	toJSON(normalize = true): CRG<D> {
+		return {
 			type: this.type,
-			domain: this.domain.toJSON(),
+			domain: JSON.parse(JSON.stringify(this.domain.toJSON(normalize))),
 			ranges: this.ranges
 				.entries()
 				.reduce((l, [k, v]) => ({ ...l, [k]: typeof v === 'string' ? v : v.toJSON() }), {}),
 			domainType: this.domain.domainType,
 			parameters: this.parameters.entries().reduce((l, r) => ({ ...l, [r[0]]: r[1].toJSON() }), {}),
-			parameterGroups: this.parameterGroups.map((v) => v.toJSON())
-		});
+			parameterGroups: this.parameterGroups.length
+				? this.parameterGroups.map((v) => v.toJSON())
+				: undefined
+		};
 	}
 	_reproject(referencing: Referencing): this {
 		this.domain._reproject(referencing);
@@ -218,7 +217,13 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 					this.ranges.set(id, range!);
 					this._ranges.delete(id);
 				}
-				return [id, await (range as Range).get(ref, (range) => options?.cb?.(id, range))] as const;
+				return [
+					id,
+					await (range as Range).get(ref, {
+						signal: options.signal,
+						cb: (range) => options?.cb?.(id, range)
+					})
+				] as const;
 			});
 
 		const row: DataRow = Object.fromEntries(await Promise.all(values));
@@ -233,6 +238,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		const sorted = this.domain.axesSize
 			.entries()
 			.toArray()
+			.filter(([, size]) => size > 0)
 			.sort(([, a], [, b]) => b - a);
 		return new Map(sorted);
 	}
@@ -241,22 +247,73 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	 * Load multiple values at once
 	 */
 	query(ref: Reference | Map<string, number>, options: QueryOptions): Promise<DataRow[]> {
-		options.axisNames = options.axisNames || {};
-		const consider = this.axesSize
-			.entries()
-			.filter(([, count]) => !!count)
-			.filter(([an]) => !!options.axisNames?.[an])
-			.map(([an, count]) => [an, axisOptionsToList(count, options.axisNames?.[an])] as const)
-			.toArray();
-		const axisIndices = consider.map(([, indices]) => [...indices]);
-		const prod = cartesianProduct<number>(...axisIndices).map(
-			(combo) => new Map(combo.map((idx, i) => [consider[i][0], idx]))
-		);
-
 		if (!(ref instanceof Map)) ref = this.queryIndices(ref);
-		const rows = prod
-			.map((indices) => new Map([...ref, ...indices]))
-			.map((indices) => this.getData(indices, options));
+
+		let constraints: Map<string, Set<number>>;
+		if (options.axisNames instanceof Map) constraints = options.axisNames;
+		else constraints = this._parseConstraints(options.axisNames || {});
+
+		const axisNames = constraints.keys().toArray();
+		const axisIndices = constraints
+			.values()
+			.map((idx) => [...idx])
+			.toArray();
+		const prod = cartesianProduct<number>(...axisIndices)
+			.map((combo) => new Map(combo.map((idx, i) => [axisNames[i][0], idx])))
+			.map((indices) => new Map([...ref, ...indices]));
+		const rows = prod.map((indices) => this.getData(indices, options));
 		return Promise.all(rows);
+	}
+	_parseConstraints(constraints: Record<string, Indices>) {
+		return this.domain._parseConstraints(constraints);
+	}
+	_constraintsFromBbox(v: {
+		polygon: Polygon;
+		z: GraduatedIndices | undefined;
+	}): Record<string, Indices> {
+		return this.domain._constraintsFromBbox(v);
+	}
+	async _applySubset(constraints: Map<string, Set<number>>): Promise<this | undefined> {
+		const domain = this.domain.clone()._applySubset(constraints);
+		if (!domain) return undefined;
+		this.domain = domain as InferDomainClass<D>;
+
+		// The indices we are keeping
+		const entries = constraints
+			.entries()
+			.toArray()
+			.sort(([, a], [, b]) => a.size - b.size);
+
+		// Get all combos for the values we are keeping
+		const combos = cartesianProduct(...entries.map(([, idx]) => [...idx]));
+		const product = combos.map((idx) => new Map(idx.map((v, i) => [entries[i][0], v])));
+
+		// Build a new index mapping
+		const mapping = new Map<string, Map<number, number>>();
+		for (const [axisName, indices] of constraints) {
+			mapping.set(axisName, new Map([...indices].map((v, i) => [v, i])));
+		}
+		for (const [id, range] of this.ranges) {
+			const ndarr = new Range({
+				type: 'NdArray',
+				shape: entries.map(([, v]) => v.size),
+				axisNames: entries.map(([an]) => an),
+				dataType: range.dataType,
+				// @ts-expect-error doing the setting manually
+				values: []
+			});
+
+			for (const indices of product) {
+				const value = await range.get(indices, {});
+				const idx = indices
+					.entries()
+					.map(([axisName, idx]) => mapping.get(axisName)!.get(idx)!)
+					.toArray();
+				ndarr._ndarr.set(...idx, value as number);
+			}
+
+			this.ranges.set(id, ndarr);
+		}
+		return this;
 	}
 }

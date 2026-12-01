@@ -3,8 +3,10 @@ import type {
 	TemporalReferenceSystem as TRS,
 	Position2D
 } from 'coveragejson';
-import { uriproj, load, toURI, proj4, get } from '@murithigeo/uriproj';
-import { isUndefined, toGeoJsonCoordinate } from './domain/utils.js';
+import { uriproj, load, toURI, proj4 } from '@murithigeo/uriproj';
+import { toGeoJsonCoordinate } from './domain/utils.ts';
+import { I18N, Unit } from './parameters.ts';
+import type { CoordinateSystemAxis } from './types';
 
 export const CRS84 = toURI('OGC:CRS84');
 
@@ -22,12 +24,12 @@ export const CRS84 = toURI('OGC:CRS84');
  */
 
 export class Referencing extends Array<RSC> implements Converters {
+	csAxes: Map<string, CsAxis>;
 	crs: (position: Position2D) => Position2D;
 	trs: (v: string) => string;
 	vrs: (v: number) => number;
 	constructor(items: RSC[] | ReferencingOptions = []) {
 		super();
-
 		if (!Array.isArray(items)) {
 			const { connections, fns } = this.optionsToConnections(items);
 			this.trs = fns.trs || ((v) => v);
@@ -41,6 +43,8 @@ export class Referencing extends Array<RSC> implements Converters {
 		}
 
 		this.push(...items);
+		this.csAxes = new Map();
+		this.loadCsAxes(this);
 	}
 	/**
 	 * @todo current approach replaces everything in that index. Add checks to split value into its own connection
@@ -116,18 +120,30 @@ export class Referencing extends Array<RSC> implements Converters {
 		from_vrs = toURI(from_vrs);
 
 		if (!converters.vrs && to_vrs) {
-			await Promise.all([from_vrs, to_vrs].filter((v) => !isUndefined(v)).map((v) => load(v)));
-			const from_to_meter = proj4.defs(get(from_vrs)!).to_meter ?? 1;
-			const to_to_meter = proj4.defs(get(to_vrs)!).to_meter ?? 1;
+			const vrs = [from_vrs, to_vrs];
+			const [from_def, to_def] = await Promise.all(vrs)
+				.then((ds) => ds.map((def, i) => proj4.defs(vrs[i], def)))
+				.then(() => vrs.map((id) => proj4.defs(id)));
+
+			const from_to_meter = from_def?.to_meter ?? 1;
+			const to_to_meter = to_def?.to_meter ?? 1;
 			converters.vrs = (v) => (from_to_meter / to_to_meter) * v;
 		}
 		if (to_crs) {
 			const converter = await uriproj({ from: from_crs, to: to_crs });
 			const to_def = proj4.defs(to_crs!);
 			const from_def = proj4.defs(from_crs!);
+			const isProjected = to_def.units === 'meter';
 
-			if (to_def.units === 'meter') connections[srsIdx].system.type = 'ProjectedCRS'; // We didnt await in optionsToConnections
-
+			if (isProjected) connections[srsIdx].system.type = 'ProjectedCRS';
+			// We didnt await in optionsToConnections
+			const csAxis: CoordinateSystemAxis = {
+				name: { en: isProjected ? 'Easting' : 'Longitude' },
+				unit: {
+					symbol: isProjected ? 'm' : '°'
+				}
+			};
+			this.setCsAxis('x', csAxis).setCsAxis('y', csAxis);
 			converters.crs = (pos) => {
 				// Ensure that the coordinates argument follow the axis order of the crs defined by from
 				if (from_def?.axis === 'neu') [pos[0], pos[1]] = [pos[1], pos[0]];
@@ -142,6 +158,7 @@ export class Referencing extends Array<RSC> implements Converters {
 				return pos;
 			};
 		}
+		this.loadCsAxes(this);
 		this.crs = (pos) => converters.crs?.(pos) ?? pos;
 		this.vrs = (v) => converters.vrs?.(v) ?? v;
 		this.trs = (v) => converters.trs?.(v) ?? v;
@@ -162,6 +179,20 @@ export class Referencing extends Array<RSC> implements Converters {
 		};
 	}
 
+	loadCsAxes(connections: RSC[]) {
+		for (const connection of connections) {
+			if (!('cs' in connection.system) || !connection.system.cs) continue;
+			for (let i = 0; i < connection.coordinates.length; i++) {
+				const csAxis = (connection.system.cs as { csAxes: CoordinateSystemAxis[] }).csAxes.at(i);
+				if (!csAxis) continue;
+				this.setCsAxis(connection.coordinates[i], csAxis);
+			}
+		}
+	}
+	setCsAxis(axis: string, csAxis: CoordinateSystemAxis) {
+		this.csAxes.set(axis, new CsAxis(csAxis));
+		return this;
+	}
 	optionsToConnections(options: ReferencingOptions) {
 		const connections = Array<RSC>();
 		if (options.crs) {
@@ -186,7 +217,11 @@ export class Referencing extends Array<RSC> implements Converters {
 		if (options.vrs) {
 			connections.push({
 				coordinates: ['z'],
-				system: { type: 'VerticalCRS', id: options.vrs.id ? toURI(options.vrs.id) : undefined }
+				system: {
+					type: 'VerticalCRS',
+					id: options.vrs.id ? toURI(options.vrs.id) : undefined,
+					cs: options.vrs.csAxis && { csAxes: [options.vrs.csAxis] }
+				}
 			});
 		}
 		if (options.trs) {
@@ -227,6 +262,7 @@ export interface ReferencingOptions {
 	vrs?: {
 		id: string;
 		fn?: Converters['vrs'];
+		csAxis?: CsAxis;
 	};
 	trs?: Pick<TRS, 'timeScale' | 'calendar'> & {
 		fn: (v: string) => string;
@@ -237,4 +273,15 @@ interface Converters {
 	trs: (v: string) => string;
 	crs: (position: Position2D) => Position2D;
 	vrs: (v: number) => number;
+}
+
+export class CsAxis {
+	name: I18N;
+	direction?: string;
+	unit: Unit;
+	constructor(csAxis: CoordinateSystemAxis) {
+		this.name = new I18N(csAxis.name);
+		this.direction = csAxis.direction;
+		this.unit = new Unit(csAxis.unit);
+	}
 }
