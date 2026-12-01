@@ -18,6 +18,7 @@
 	import css from '../../routes/layout.css?inline';
 	import { setCovCtx } from './coverage/ctx.svelte.js';
 	import type { Coverage } from '../core';
+	import JsonldContext from './metadata/jsonld-context.svelte';
 
 	/**
 	 * @todo add support for string coverages
@@ -35,18 +36,14 @@
 		show = { parameters: true, parameterGroups: true }
 	}: CoverageProps<D> = $props();
 
-	const ctx = $derived(
-		setCovCtx({
-			coverage,
-			onIndicesChange,
-			show,
-			selected,
-			colors,
-			axisNames,
-			config,
-			formatters
-		})
-	);
+	const ctx = $derived(setCovCtx());
+	$effect(() => ctx.setCoverage(coverage));
+	$effect(() => ctx.setConfig({ config, axisNames }));
+	$effect(() => ctx.setColors(colors));
+	$effect(() => ctx.setSelected(selected || coverage.rangeIds));
+	$effect(() => {
+		ctx.formatters = formatters;
+	});
 	let view = $state<View>('chart');
 	// svelte-ignore state_referenced_locally
 	let active = $state<string>(coverage.rangeIds[0]);
@@ -56,7 +53,7 @@
 		if ('value' in title) return title.value;
 		const { key } = title;
 		if (key in coverage) return coverage[key as keyof typeof coverage];
-		return coverage.properties[key];
+		return coverage._properties[key];
 	});
 	let description = $derived.by(() => {
 		const { description } = labels;
@@ -64,7 +61,7 @@
 		if ('value' in description) return description.value;
 		const { key } = description;
 		if (key in coverage) return coverage[key as keyof typeof coverage];
-		return coverage.properties[key];
+		return coverage._properties[key];
 	});
 
 	const emitIndicesChange = (indices: Map<string, number>) => {
@@ -144,6 +141,9 @@
 			</Tabs.Root>
 		{/if}
 	</Card.Content>
+	<Card.Footer class="flex flex-col">
+		<JsonldContext @context={coverage['@context']} />
+	</Card.Footer>
 </Card.Root>
 
 <svelte:element this={'style'}>{css}</svelte:element>

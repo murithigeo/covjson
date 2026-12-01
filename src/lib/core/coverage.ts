@@ -1,4 +1,4 @@
-import type { Coverage as CRG, Domain, LinearRing, NdArray, Position } from 'coveragejson';
+import type { Coverage as CRG, Domain, NdArray, Position } from 'coveragejson';
 import { Base } from './base.ts';
 import { Parameter, ParameterGroup } from './parameters.ts';
 import { BaseDomain, getDomain, isUndefined } from './domain/index.ts';
@@ -24,7 +24,6 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	type: 'Coverage';
 	id?: string | undefined;
 	domain: InferDomainClass<D>;
-	properties: Record<string, unknown>;
 	domainType: (typeof this.domain)['domainType'];
 	parameters: Map<string, Parameter>;
 	parameterGroups: ParameterGroup[];
@@ -43,7 +42,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 			id,
 			...properties
 		} = coverage;
-		super(coverage);
+		super(properties);
 
 		this.type = type;
 		this.id = id;
@@ -65,7 +64,6 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 			this.parameters.set(id.toUpperCase(), new Parameter(parameters[id], id.toUpperCase()));
 
 		this.parameterGroups = parameterGroups.map((e) => new ParameterGroup(e));
-		this.properties = properties;
 		this.uuid = nanoid();
 		this.indices = new Map(Object.keys(this.domain.axes).map((k) => [k, 0]));
 		this.options = options;
@@ -122,10 +120,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		return this;
 	}
 
-	resolveAxisIndex(
-		axisName: string,
-		index: number
-	): string | undefined | LinearRing | Record<string, string> {
+	resolveAxisIndex(axisName: string, index: number) {
 		return this.domain.resolveAxisIndex(axisName as never, index);
 	}
 	get feature(): Feature<
@@ -136,7 +131,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 			type: 'Feature',
 			geometry: this.domain.geometry,
 			properties: {
-				...this.properties,
+				...this._properties,
 				id: this.id,
 				uuid: this.uuid,
 				domainType: this.domainType, // Allow filtering for maplibregl
@@ -171,6 +166,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	 */
 	toJSON(normalize = true): CRG<D> {
 		return {
+			...this._properties,
 			type: this.type,
 			domain: JSON.parse(JSON.stringify(this.domain.toJSON(normalize))),
 			ranges: this.ranges

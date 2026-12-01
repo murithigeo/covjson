@@ -1,6 +1,22 @@
 import type { DomainTypes, Position, NdArray, Domain, I18N, Unit } from 'coveragejson';
 import { Range } from './ranges';
 import type { BBox } from 'geojson';
+import type { getLdContext } from './utils';
+
+export interface Template<T> {
+	/**
+	 * The plain JSON Object used as argument
+	 */
+	toJSON(): T;
+	/**
+	 * The context
+	 */
+	get '@context'(): ReturnType<typeof getLdContext>;
+	/**
+	 * CoverageJSON documents typically include consumer specific properties so dont discard
+	 */
+	_properties: Record<string, unknown>;
+}
 
 /**
  * Extra arguments for the Coverage

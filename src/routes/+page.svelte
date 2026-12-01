@@ -11,7 +11,6 @@
 	import type { MaplibrePlugin, MaplibrePluginOptions } from '#lib/plugin-maplibre/index.js';
 	import type { Colors } from '#lib/plugin-ui/types.d.js';
 	import CoverageComponent from '#lib/plugin-ui/Coverage.svelte';
-
 	import preloads from '../site/preview/data';
 	import { getRandomColor } from '#lib/plugin-ui/coverage/ctx.svelte.ts';
 
@@ -29,8 +28,7 @@
 	};
 
 	function updateCoverages(covs: Coverage[], replaceAll?: boolean) {
-		if (replaceAll)
-			coverages = covs; //.map((c) => makeCoverageIndicesReactive(c));
+		if (replaceAll) coverages = covs;
 		else
 			for (const cov of covs) {
 				let idx = coverages.findIndex((c) => cov.uuid === c.uuid);
