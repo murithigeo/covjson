@@ -14,6 +14,7 @@ import bboxPolygon from '@turf/bbox-polygon';
 import { axisOptionsToList, indexOfNearest } from '../utils.ts';
 import type { GraduatedIndices, Indices, Reference } from '../types';
 import intersects from '@turf/boolean-intersects';
+
 export class Grid extends BaseDomain<GridDomain> {
 	declare axes: GridDomain['axes'] & {
 		x: Exclude<GridDomain['axes']['x'], RegularlySpacedAxis>;

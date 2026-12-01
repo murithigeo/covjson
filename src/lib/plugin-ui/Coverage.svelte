@@ -18,6 +18,7 @@
 	import css from '../../routes/layout.css?inline';
 	import { setCovCtx } from './coverage/ctx.svelte.js';
 	import type { Coverage } from '../core';
+	import JsonldContext from './metadata/jsonld-context.svelte';
 
 	/**
 	 * @todo add support for string coverages
@@ -81,6 +82,7 @@
 		if (!reference) return;
 		emitIndicesChange(coverage.indices);
 	});
+	$inspect(coverage['@context']);
 </script>
 
 <Card.Root {id}>
@@ -144,6 +146,9 @@
 			</Tabs.Root>
 		{/if}
 	</Card.Content>
+	<Card.Footer class="flex flex-col">
+		<JsonldContext @context={coverage['@context']} />
+	</Card.Footer>
 </Card.Root>
 
 <svelte:element this={'style'}>{css}</svelte:element>

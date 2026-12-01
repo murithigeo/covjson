@@ -1,6 +1,7 @@
 import type { BBox } from 'geojson';
 import type { Indices } from './types.ts';
 import bboxPolygon from '@turf/bbox-polygon';
+import { NameSpaces } from './constants';
 
 /**
  * @see https://github.com/Reading-eScience-Centre/covutils/blob/master/src/array.ts
@@ -135,4 +136,9 @@ export function bboxToPolygon(bbox: BBox) {
 		bbox.splice(bbox[5]);
 	}
 	return { polygon: bboxPolygon(bbox as BBox).geometry, z };
+}
+
+export function getLdContext(doc: object): string | Record<string, unknown> {
+	if ('@context' in doc && doc['@context']) return doc['@context'];
+	return NameSpaces.covjson;
 }

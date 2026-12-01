@@ -1,10 +1,21 @@
 import { Referencing, type ReferencingOptions } from './referencing.ts';
 import type { ReferenceSystemConnection } from 'coveragejson';
-import type { Indices } from './types';
+import type { Indices, Template } from './types';
 import type { BBox } from 'geojson';
-import { bboxToPolygon } from './utils.ts';
+import { bboxToPolygon, getLdContext } from './utils.ts';
 
-export abstract class Base<T> {
+export abstract class Base<T> implements Template<T> {
+	_properties: Record<string, unknown>;
+	/**
+	 *
+	 * @param properties The properties not explicitly defined on the class
+	 */
+	constructor(properties: Template<T>['_properties']) {
+		this._properties = properties;
+	}
+	get '@context'() {
+		return getLdContext(this._properties);
+	}
 	abstract referencing: Referencing | undefined;
 
 	async reproject(referencing: Referencing | ReferenceSystemConnection[] | ReferencingOptions) {
