@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { CustomDate, type DataRow, isUndefined } from '#lib/core/index.js';
+	import { CustomDate, type DataRow, getFlatKey, isUndefined } from '#lib/core/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { defaultChartPadding, LineChart, type LineChartProps } from 'layerchart';
@@ -52,6 +52,7 @@
 	let color = $derived(ctx.colors.get(key)!);
 	let totalSize = $derived(stats?.totalSize);
 	let config = $derived(ctx.config);
+	let _key = $derived(getFlatKey(key));
 	const resolve = (dim: ChartDimension, d: DataRow) => {
 		const axis = config.get(dim);
 		if (!axis) return undefined;
@@ -101,11 +102,10 @@
 
 		props.series = [
 			{
-				key,
+				key: _key,
 				label: parameter?.label.query()?.value || key,
 				color: color.default,
-				data: ctx.chartData,
-				value: key
+				data: ctx.chartData
 			}
 		];
 		if (series) {
@@ -123,7 +123,7 @@
 				key: String(idx),
 				label: getLabel(idx),
 				color: color.default,
-				value: key
+				value: _key
 			}));
 		}
 		return props;

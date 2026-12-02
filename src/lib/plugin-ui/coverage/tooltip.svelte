@@ -73,8 +73,8 @@
 			}
 			return {
 				header,
-				rows: [...ctx.rangeIds].map((key) => {
-					const value = ctx.format(key, row[key]);
+				rows: ctx.rangeIds.map((key, i) => {
+					const value = ctx.format(key, row[ctx.flatRangeIds[i]]);
 					return {
 						key,
 						value,
