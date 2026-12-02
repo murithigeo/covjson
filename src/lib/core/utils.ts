@@ -142,3 +142,5 @@ export function getLdContext(doc: object): string | Record<string, unknown> {
 	if ('@context' in doc && doc['@context']) return doc['@context'];
 	return NameSpaces.covjson;
 }
+
+export const getFlatKey = (key: string) => key.replaceAll('.', Symbol('~').toString());

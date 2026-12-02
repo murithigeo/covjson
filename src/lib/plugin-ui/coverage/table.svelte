@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Table from '#lib/components/ui/table/index.js';
-	import { CustomDate, isNull, isUndefined } from '#lib/core/index.js';
+	import { CustomDate, getFlatKey, isNull, isUndefined } from '#lib/core/index.js';
 	import type { Axis, Data, TableProps } from '../types.js';
 	import { getCovCtx } from './ctx.svelte.js';
 
@@ -128,7 +128,7 @@
 						{/each}
 					{/if}
 
-					{@const { [key]: value, [key + ':cat']: category } = row}
+					{@const { [getFlatKey(key)]: value, [getFlatKey(key) + ':cat']: category } = row}
 					<!-- Render the leaf row values -->
 					<Table.Cell class="border break-all whitespace-normal"
 						>{isNull(value) ? 'null' : isUndefined(value) ? 'null' : value}</Table.Cell

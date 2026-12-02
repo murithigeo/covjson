@@ -14,6 +14,7 @@ import {
 	cartesianProduct,
 	CustomDate,
 	type DataRow,
+	getFlatKey,
 	isNull,
 	isUndefined,
 	minMax,
@@ -26,9 +27,8 @@ export class CoverageContext {
 	formatters?: Formatters;
 	indices = $derived(new SvelteMap(this.coverage?.indices));
 	selected = new SvelteSet<string>();
-	rangeIds = $derived(
-		new SvelteSet<string>(this.coverage?.rangeIds.filter((id) => this.selected.has(id)))
-	);
+	rangeIds = $derived(this.coverage?.rangeIds.filter((id) => this.selected.has(id)) || []);
+	flatRangeIds = $derived(this.rangeIds.map((k) => getFlatKey(k)));
 	config = new SvelteMap<ChartDimension, Axis>();
 	axisNames = new SvelteMap<string, SvelteSet<number>>();
 	axesSize = $derived(new SvelteMap<string, number>(this.coverage?.axesSize));
@@ -198,7 +198,7 @@ export class CoverageContext {
 			let record = this.data.get(key);
 			if (record) continue;
 			record = row;
-			for (const id of this.rangeIds) {
+			for (const id of this.flatRangeIds) {
 				const value = record[id];
 				const parameter = this.coverage?.parameters.get(id);
 				if (parameter && parameter.categoryEncoding) {

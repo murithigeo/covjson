@@ -7,7 +7,7 @@ import type { InferDomainClass } from './domain/types.ts';
 import { Referencing } from './referencing.ts';
 import { Range } from './ranges.ts';
 import { nanoid } from 'nanoid';
-import { cartesianProduct } from './utils.ts';
+import { cartesianProduct, getFlatKey } from './utils.ts';
 import type { Feature, Polygon } from 'geojson';
 import type {
 	CoverageOptions,
@@ -212,7 +212,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 					this._ranges.delete(id);
 				}
 				return [
-					id,
+					getFlatKey(id),
 					await (range as Range).get(ref, {
 						signal: options.signal,
 						cb: (range) => options?.cb?.(id, range)
