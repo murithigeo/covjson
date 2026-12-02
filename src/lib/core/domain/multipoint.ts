@@ -20,14 +20,9 @@ abstract class Base<T extends MpD | MpsD> extends BaseDomain<T> {
 	}
 	resolveAxisIndex(axis: 'composite' | 't', i: number) {
 		const value = this.axes[axis]?.values.at(i);
-		if (typeof value === 'string' || isUndefined(value)) return value;
-
-		const record = this.axes.composite.coordinates.map((coord, i) => {
-			const val = value[i];
-			const unit = this.referencing?.csAxes.get(coord)?.unit;
-			return [val, unit?.format(coord) || coord.toString()] as const;
-		});
-		return Object.fromEntries(record);
+		if (!Array.isArray(value)) return this.format(axis, value);
+		const record = this.axes.composite.coordinates.map((coord, i) => [coord, i]);
+		return this.format(axis, Object.fromEntries(record));
 	}
 	get z(): number[] {
 		return this.axes.composite.values.map(([, , z]) => z).filter((v) => v !== undefined);
@@ -140,15 +135,9 @@ export class Section extends BaseDomain<SectionDomain> {
 	}
 	resolveAxisIndex(axis: 'composite' | 'z', i: number) {
 		const value = this.axes[axis].values.at(i);
-		if (isUndefined(value)) return value;
-		if (typeof value === 'number')
-			return this.referencing?.csAxes.get(axis)?.unit.format(value) || value.toString();
-		const entries = this.axes.composite.coordinates.map((coord) => {
-			const format = this.referencing?.csAxes.get(coord)?.unit.format;
-			const val = value[i];
-			return [coord, format?.(val) || val.toString()] as const;
-		});
-		return Object.fromEntries(entries);
+		if (typeof value !== 'object') return this.format(axis, value);
+		const entries = this.axes.composite.coordinates.map((coord, i) => [coord, value[i]]);
+		return this.format(axis, Object.fromEntries(entries));
 	}
 	_constraintsFromBbox({
 		polygon,

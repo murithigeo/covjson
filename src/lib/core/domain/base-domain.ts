@@ -8,13 +8,15 @@ import type {
 	PolygonSeries,
 	VerticalProfile,
 	Trajectory,
-	Section
+	Section,
+	LinearRing
 } from 'coveragejson';
 import { Base } from '../base.ts';
 import { Referencing } from '../referencing.ts';
 import { axisOptionsToList, bboxToPolygon, indexOfNearest } from '../utils.ts';
 import type { Indices, Reference } from '../types';
 import type { BBox } from 'geojson';
+import { isUndefined } from './utils';
 
 export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	type: D['type'];
@@ -103,4 +105,23 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	}
 	abstract _applySubset(constraints: Map<string, Set<number>>): this | undefined;
 	abstract resolveAxisIndex(axis: keyof D['axes'], i: number): unknown;
+	format(
+		an: string,
+		val: string | Record<string, string | number> | number | undefined | LinearRing
+	) {
+		if (isUndefined(val)) return val;
+		if (Array.isArray(val)) return val;
+		if (typeof val !== 'object') {
+			return this.referencing?.csAxes.get(an)?.unit.format(val) ?? val?.toString();
+		}
+
+		const row = Object.entries(val).map(([k, v]) => {
+			let newV = v;
+			if (typeof newV === 'number') {
+				newV = this.referencing?.csAxes.get(k)?.unit.format(newV) ?? newV.toString();
+			}
+			return [k, newV] as const;
+		});
+		return Object.fromEntries(row);
+	}
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Table from '#lib/components/ui/table/index.js';
-	import { isNull, isUndefined } from '#lib/core/index.js';
+	import { CustomDate, isNull, isUndefined } from '#lib/core/index.js';
 	import type { Axis, Data, TableProps } from '../types.js';
 	import { getCovCtx } from './ctx.svelte.js';
 
@@ -14,6 +14,14 @@
 			.toArray()
 			.reverse()
 	);
+
+	const tabularResolve = (an: string, idx: number) => {
+		let value = ctx.resolve(an, idx, false);
+		if (value instanceof CustomDate) value = value.value;
+		if (typeof value === 'string' || !value) return value;
+		if (!Array.isArray(value)) value = Object.values(value);
+		return JSON.stringify(value, null, 2);
+	};
 </script>
 
 <Table.Root class="table-auto">
@@ -24,7 +32,10 @@
 	<Table.Header>
 		<Table.Row>
 			{#each _axes as [axisName] (axisName)}
-				<Table.Head class="border">{axisName}</Table.Head>
+				<Table.Head class="border"
+					>{ctx.coverage?.referencing?.csAxes.get(axisName)?.name.query()?.value ??
+						axisName}</Table.Head
+				>
 			{/each}
 			<Table.Head class="border">value</Table.Head>
 			{#if categoric}
@@ -112,12 +123,7 @@
 								rowspan={cell.rowspan}
 								class="border align-middle break-all whitespace-normal"
 							>
-								{@const value = ctx.resolve(cell.axisName, cell.index, false)}
-								{#if typeof value === 'object'}
-									{JSON.stringify(Object.values(value))}
-								{:else}
-									{value}
-								{/if}
+								{tabularResolve(cell.axisName, cell.index)}
 							</Table.Cell>
 						{/each}
 					{/if}

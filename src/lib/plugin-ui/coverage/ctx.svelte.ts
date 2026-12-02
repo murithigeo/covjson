@@ -26,10 +26,12 @@ export class CoverageContext {
 	formatters?: Formatters;
 	indices = $derived(new SvelteMap(this.coverage?.indices));
 	selected = new SvelteSet<string>();
-	rangeIds = $derived(new SvelteSet(this.coverage?.rangeIds.filter((id) => this.selected.has(id))));
+	rangeIds = $derived(
+		new SvelteSet<string>(this.coverage?.rangeIds.filter((id) => this.selected.has(id)))
+	);
 	config = new SvelteMap<ChartDimension, Axis>();
 	axisNames = new SvelteMap<string, SvelteSet<number>>();
-	axesSize = $derived(new SvelteMap(this.coverage?.axesSize));
+	axesSize = $derived(new SvelteMap<string, number>(this.coverage?.axesSize));
 	stats = new SvelteMap<string, RangeStatistics>();
 	colors = new SvelteMap<string, ParameterColor>();
 	tooltip = $state<Array<DataRow>>([]);
@@ -43,6 +45,7 @@ export class CoverageContext {
 			if (!config.has(an)) set.add(this.indices.get(an) ?? 0);
 			else if (this.axisNames.has(an)) set = this.axisNames.get(an)!;
 			else set = new SvelteSet(axisOptionsToList(this.axesSize.get(an)));
+
 			return [...set];
 		});
 		return cartesianProduct(...indices)
@@ -53,8 +56,6 @@ export class CoverageContext {
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	resolutionCache = new Map<string, ReturnType<Coverage['resolveAxisIndex']>>();
 	constructor() {
-		this.setAxesConfig();
-
 		$effect(() => {
 			this.coverage?.ranges.forEach((val, key) => {
 				if (val.type === 'TiledNdArray') return; // handled by callback
@@ -88,32 +89,32 @@ export class CoverageContext {
 			this.stats.clear();
 			this.tooltip = [];
 			this.colors.clear();
+			this.selected.clear();
+			this.resolutionCache.clear();
 		});
 	}
-	setProp<K extends keyof this, V extends this[K]>(k: K, v: V) {
-		this[k] = v;
-	}
-	resolve(axisName: Axis | string, idx: number, chart: boolean) {
-		const key = `${axisName}:${idx}:${chart}`;
-		if (this.resolutionCache.has(key)) return this.resolutionCache.get(key);
-		const value = this.coverage?.resolveAxisIndex(axisName, idx);
 
-		if (Array.isArray(value))
+	resolve(axisName: Axis | string, idx: number, chart: boolean) {
+		const value = this.coverage?.resolveAxisIndex(axisName, idx);
+		if (Array.isArray(value)) {
 			return this.formatters?.polygonName?.(idx, value) || JSON.stringify(value, null, 2);
+		}
 		if (chart) {
 			if (typeof value === 'string' && axisName === 't') return new CustomDate(value);
-			if (typeof value === 'object' && !Array.isArray(value)) return new CustomDate(value.t);
+			if (typeof value === 'object' && value.t) return new CustomDate(value.t);
 		}
-		// this.resolutionCache.set(key, value);
 		return value;
 	}
 
-	setAxesConfig() {
+	defaultAxesConfigs(coverage: Coverage): Required<Pick<CoverageProps, 'axisNames' | 'config'>> {
+		const config: CoverageProps['config'] = {};
+		const axisNames: CoverageProps['axisNames'] = {};
+		const axesSize = coverage.axesSize;
 		const setDimension = (dim: ChartDimension, axis: Axis) => {
-			const size = this.coverage?.axesSize.get(axis);
+			const size = axesSize.get(axis);
 			if (!size) return { setDimension };
-			this.config.set(dim, axis);
-			this.axisNames.set(axis, new SvelteSet([...Array(size).keys()]));
+			config[dim] = axis;
+			axisNames[axis] = true;
 			return { setDimension };
 		};
 		const { z, t } = Object.fromEntries(this.axesSize || []);
@@ -153,6 +154,7 @@ export class CoverageContext {
 			case 'MultiPoint':
 				setDimension('x', (t && 't') || 'composite');
 		}
+		return { axisNames, config };
 	}
 	updateRangeStats(id: string, range: Range) {
 		if (range.dataType === 'string') {
@@ -181,7 +183,7 @@ export class CoverageContext {
 
 		this.stats.set(id, stats);
 	}
-	buildDataKey(indices: Map<string, string> | DataRow) {
+	buildDataKey(indices: Map<string, number> | DataRow) {
 		if (indices instanceof Map) indices = Object.fromEntries(indices);
 		return this.axesSize
 			.entries()
@@ -193,19 +195,15 @@ export class CoverageContext {
 	updateCache(rows: DataRow[]) {
 		for (const row of rows) {
 			const key = this.buildDataKey(row);
-			const record = this.data.get(key);
-			if (!record) {
-				this.data.set(key, row);
-				continue;
-			}
+			let record = this.data.get(key);
+			if (record) continue;
+			record = row;
 			for (const id of this.rangeIds) {
-				if (!isUndefined(record[id])) continue;
-				const value = row[id];
+				const value = record[id];
 				const parameter = this.coverage?.parameters.get(id);
 				if (parameter && parameter.categoryEncoding) {
 					record[id + ':cat'] = isNull(value) ? '' : (parameter.getCategory(value)?.id ?? '');
 				}
-				record[id] = value;
 			}
 
 			this.data.set(key, record);
@@ -215,9 +213,10 @@ export class CoverageContext {
 		if (!colors) colors = { default: getRandomColor() };
 		this.colors.set(id, { ...colors, ...(this.colors.get(id) || {}) });
 	}
-	setConfig(opts: Pick<CoverageProps, 'axisNames' | 'config'>) {
-		opts.axisNames = opts.axisNames || {};
-		opts.config = opts.config || {};
+	setConfig(opts: Pick<CoverageProps, 'axisNames' | 'config' | 'coverage'>) {
+		const defaults = this.defaultAxesConfigs(opts.coverage);
+		opts.axisNames = opts.axisNames || defaults.axisNames;
+		opts.config = opts.config || defaults.config;
 
 		for (const [k, v] of Object.entries(opts.config)) {
 			this.config.set(k as ChartDimension, v);

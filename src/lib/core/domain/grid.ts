@@ -40,12 +40,8 @@ export class Grid extends BaseDomain<GridDomain> {
 			z: this.axes.z && normalizeNumAxis(this.axes.z)
 		};
 	}
-	resolveAxisIndex(axis: 'x' | 'y' | 'z' | 't', i: number): string | undefined {
-		const value = this.axes[axis]?.values.at(i);
-		if (isUndefined(value) || typeof value === 'string') return value;
-		const unit = this.referencing?.csAxes.get(axis)?.unit;
-		if (!unit) return value.toString();
-		return unit.format(value);
+	resolveAxisIndex(axis: 'x' | 'y' | 'z' | 't', i: number) {
+		return this.format(axis, this.axes[axis]?.values.at(i));
 	}
 
 	_reproject(referencing: Referencing): this {

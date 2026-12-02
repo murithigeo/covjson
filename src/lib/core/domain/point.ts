@@ -12,7 +12,7 @@ import { denormalizeNumAxis, isUndefined, normalizeNumAxis, numAxisIsNormalized 
 import type { GraduatedIndices, Indices } from '../types';
 import intersects from '@turf/boolean-intersects';
 abstract class Base<D extends PointD | PSeriesD | VertProfDomain> extends BaseDomain<D> {
-	resolveAxisIndex(axis: 'x' | 'y' | 'z' | 't', i: number): string | undefined {
+	resolveAxisIndex(axis: 'x' | 'y' | 'z' | 't', i: number) {
 		let value: string | number | undefined = undefined;
 		switch (axis) {
 			case 'x':
@@ -23,8 +23,7 @@ abstract class Base<D extends PointD | PSeriesD | VertProfDomain> extends BaseDo
 			case 'z':
 				value = this.axes[axis] && denormalizeNumAxis(this.axes[axis]).values.at(i);
 		}
-		if (isUndefined(value) || typeof value === 'string') return value;
-		return this.referencing?.csAxes.get(axis)?.unit.format(value) || value.toString();
+		return this.format(axis, value);
 	}
 	_reproject(referencing: Referencing): this {
 		[this.axes.x.values[0], this.axes.y.values[0]] = referencing.crs([

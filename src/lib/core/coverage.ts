@@ -65,7 +65,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 
 		this.parameterGroups = parameterGroups.map((e) => new ParameterGroup(e));
 		this.uuid = nanoid();
-		this.indices = new Map(Object.keys(this.domain.axes).map((k) => [k, 0]));
+		this.indices = new Map(this.axesSize.keys().map((k) => [k, 0]));
 		this.options = options;
 	}
 	/**
@@ -193,13 +193,11 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	set referencing(referencing: Referencing) {
 		this.domain.referencing = referencing;
 	}
-	async getData(
-		ref: Reference | Map<string, number>,
-		options: GetDataOptions = {}
-	): Promise<DataRow> {
+	async getData(ref: Reference | Map<string, number>, options?: GetDataOptions): Promise<DataRow> {
+		options = options || {};
 		if (isUndefined(ref)) ref = this.indices;
 		if (!(ref instanceof Map)) ref = this.queryIndices(ref);
-		options.ranges = options.ranges || [...this.ranges.keys()];
+		options.ranges = options.ranges || this.rangeIds;
 
 		const values = options.ranges
 			.map((id) => id.toUpperCase())
@@ -255,7 +253,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 			.map((idx) => [...idx])
 			.toArray();
 		const prod = cartesianProduct<number>(...axisIndices)
-			.map((combo) => new Map(combo.map((idx, i) => [axisNames[i][0], idx])))
+			.map((combo) => new Map(combo.map((idx, i) => [axisNames[i], idx])))
 			.map((indices) => new Map([...ref, ...indices]));
 		const rows = prod.map((indices) => this.getData(indices, options));
 		return Promise.all(rows);

@@ -45,16 +45,31 @@
 		color: 'rounded-none'
 	} satisfies TooltipItemProps['classes'];
 
-	let rows = $derived.by(() => {
-		return tooltip.map((row) => {
-			let header: { label: string; value: unknown } | undefined = undefined;
+	let rows = $derived(
+		tooltip.map((row) => {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity
+			const header = new Map<string, Record<'label' | 'value', string>>();
+
 			if (series) {
-				let value = ctx.resolve(series, row[series]!, true);
-				if (value instanceof CustomDate) value = value.value;
-				header = {
-					value,
-					label: ctx.coverage?.referencing?.csAxes.get(series)?.name.query()?.value ?? series
-				};
+				let value = ctx.resolve(series, row[series]!, false);
+				if (value) {
+					if (value instanceof CustomDate) value = value.value;
+					if (Array.isArray(value)) value = JSON.stringify(value, null, 2);
+					if (typeof value === 'string') {
+						header.set(series, {
+							label: ctx.coverage?.referencing?.csAxes.get(series)?.name.query()?.value ?? series,
+							value
+						});
+					} else {
+						for (const k in value) {
+							let val = value[k];
+							header.set(k, {
+								value: val,
+								label: ctx.coverage?.referencing?.csAxes.get(k)?.name.query()?.value ?? k
+							});
+						}
+					}
+				}
 			}
 			return {
 				header,
@@ -71,8 +86,8 @@
 					};
 				})
 			};
-		});
-	});
+		})
+	);
 
 	let header = $derived.by(() => {
 		const header = new SvelteMap<string, string>();
@@ -86,7 +101,7 @@
 			.toArray()
 			.sort(([, a], [, b]) => a - b);
 		for (const [axisName] of axes) {
-			let resolve = ctx.resolve(axisName, ref[axisName as Axis] ?? 0, true);
+			let resolve = ctx.resolve(axisName, ref[axisName as Axis] ?? 0, false);
 			if (!resolve) continue;
 			if (resolve instanceof CustomDate) resolve = resolve.value;
 			if (typeof resolve === 'string') {
@@ -94,63 +109,59 @@
 				continue;
 			}
 			for (const [k, v] of Object.entries(resolve)) {
-				header.set(k, v instanceof CustomDate ? v.value : v);
+				header.set(k, v);
 			}
 		}
 		return header;
 	});
 </script>
 
-{#if tooltip.length}
-	<Tooltip.Root pointerEvents portal={false} class="rounded-none">
-		<Tooltip.Header>
-			<Tooltip.List class="w-full">
-				{#each header as [key, value] (key)}
-					<Tooltip.Item
-						{valueAlign}
-						{classes}
-						label={ctx.coverage?.referencing?.csAxes.get(key)?.name.query()?.value ?? key}
-						{value}
-					/>
+<Tooltip.Root pointerEvents portal={false} class="rounded-none">
+	<Tooltip.Header>
+		<Tooltip.List class="w-full">
+			{#each header as [key, value] (key)}
+				<Tooltip.Item
+					{valueAlign}
+					{classes}
+					label={ctx.coverage?.referencing?.csAxes.get(key)?.name.query()?.value ?? key}
+					{value}
+				/>
+			{/each}
+		</Tooltip.List>
+	</Tooltip.Header>
+
+	{#each rows as data, i (i)}
+		<Tooltip.List>
+			{#if data.header}
+				{#each data.header as [k, { value, label }] (k)}
+					<Tooltip.Item {label} {value} {classes} {valueAlign} />
 				{/each}
-			</Tooltip.List>
-		</Tooltip.Header>
-		{#each rows as data, i (i)}
-			<Tooltip.List
-				>{#if data.header}
-					<Tooltip.Item
-						{valueAlign}
-						{classes}
-						label={data.header.label}
-						value={data.header.value}
-					/>
-				{/if}
-				{#each data.rows as { key, category, value, color } (key)}
-					<Tooltip.Item
-						{valueAlign}
-						classes={{
-							...classes,
-							value: classes.value.concat(active === key ? ' font-bold' : '')
-						}}
-						{color}
-						{value}
-					>
-						{#snippet label()}
-							<div class="flex flex-col">
-								<p class="{classes.label} capitalize {active === key ? 'font-bold' : ''}">
-									{key}
-								</p>
-								{#if !isUndefined(category)}
-									<p class="text-muted-foreground">{category}</p>
-								{/if}
-							</div>
-						{/snippet}
-					</Tooltip.Item>
-				{/each}
-			</Tooltip.List>
-			{#if i < tooltip.length - 1}
-				<Tooltip.Separator />
 			{/if}
-		{/each}
-	</Tooltip.Root>
-{/if}
+			{#each data.rows as { key, category, value, color } (key)}
+				<Tooltip.Item
+					{valueAlign}
+					classes={{
+						...classes,
+						value: classes.value.concat(active === key ? ' font-bold' : '')
+					}}
+					{color}
+					{value}
+				>
+					{#snippet label()}
+						<div class="flex flex-col">
+							<p class="{classes.label} capitalize {active === key ? 'font-bold' : ''}">
+								{key}
+							</p>
+							{#if !isUndefined(category)}
+								<p class="text-muted-foreground">{category}</p>
+							{/if}
+						</div>
+					{/snippet}
+				</Tooltip.Item>
+			{/each}
+		</Tooltip.List>
+		{#if i < tooltip.length - 1}
+			<Tooltip.Separator />
+		{/if}
+	{/each}
+</Tooltip.Root>
