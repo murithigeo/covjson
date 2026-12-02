@@ -4,8 +4,7 @@ import type {
 	PolygonSeries as PolySeriesD,
 	MultiPolygon as MP,
 	MultiPolygonSeries as MPs,
-	Position,
-	LinearRing
+	Position
 } from 'coveragejson';
 import type { Referencing } from '../referencing.ts';
 import inside from 'point-in-polygon-hao';
@@ -16,10 +15,9 @@ import intersects from '@turf/boolean-intersects';
 export abstract class BasePolygon<
 	T extends PolygonDomain | PolySeriesD | MP | MPs
 > extends BaseDomain<T> {
-	resolveAxisIndex(axis: 'composite' | 'z', i: number): LinearRing | string | undefined {
+	resolveAxisIndex(axis: 'composite' | 'z', i: number) {
 		const value = this.axes[axis]?.values.at(i);
-		if (typeof value !== 'number') return value;
-		return this.referencing?.csAxes.get(axis)?.unit.format(value) || value.toString();
+		return this.format(axis, value);
 	}
 	get axesSize(): Map<keyof T['axes'], number> {
 		return new Map()

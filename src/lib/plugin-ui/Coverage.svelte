@@ -38,7 +38,7 @@
 
 	const ctx = $derived(setCovCtx());
 	$effect(() => ctx.setCoverage(coverage));
-	$effect(() => ctx.setConfig({ config, axisNames }));
+	$effect(() => ctx.setConfig({ config, axisNames, coverage }));
 	$effect(() => ctx.setColors(colors));
 	$effect(() => ctx.setSelected(selected || coverage.rangeIds));
 	$effect(() => {

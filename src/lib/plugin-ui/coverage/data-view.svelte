@@ -26,9 +26,13 @@
 			right: padding
 		}),
 		props: {
-			highlight: {
-				lines: true,
-				points: true
+			yAxis: {
+				format: {
+					type: 'metric',
+					options: {
+						notation: 'scientific'
+					}
+				}
 			}
 		}
 	};
@@ -50,10 +54,9 @@
 	let config = $derived(ctx.config);
 	const resolve = (dim: ChartDimension, d: DataRow) => {
 		const axis = config.get(dim);
-		return axis && ctx.resolve(axis, d[axis] ?? 0, true);
+		if (!axis) return undefined;
+		return ctx.resolve(axis, d[axis] ?? 0, true);
 	};
-
-	let data = $derived(ctx.chartData);
 	let xLabel = $derived.by(() => {
 		const x = ctx.config.get('x');
 		if (!x) return undefined;
@@ -66,23 +69,12 @@
 
 	let chartProps = $derived.by(() => {
 		const props = {
-			..._chartProps
+			..._chartProps,
+			props: { ...(_chartProps.props || {}) }
 		};
-		// props.y = key;
 		props.x = (d) => resolve('x', d);
 		props.fx = (d) => resolve('fx', d);
 		props.fy = (d) => resolve('fy', d);
-		props.yPadding = [4, 5];
-		props.props = {
-			yAxis: {
-				format: {
-					type: 'metric',
-					options: {
-						notation: 'scientific'
-					}
-				}
-			}
-		};
 
 		props.props.xAxis = { label: xLabel };
 		props.props.yAxis = {
@@ -112,15 +104,15 @@
 				key,
 				label: parameter?.label.query()?.value || key,
 				color: color.default,
-				data,
+				data: ctx.chartData,
 				value: key
 			}
 		];
 		if (series) {
-			props.legend = true;
+			// props.legend = true; // Disable because in composite, it is [object Object]
 			const seriesIdx = ctx.axisNames.get(series)?.keys().toArray() || [];
 
-			const bySeries = Object.groupBy(data, (i) => i[series]!);
+			const bySeries = Object.groupBy(ctx.chartData, (i) => i[series]!);
 			const getLabel = (idx: number) => {
 				let val = ctx.resolve(series, idx, true) as string | CustomDate;
 				if (val instanceof CustomDate) val = val.value;
@@ -134,7 +126,6 @@
 				value: key
 			}));
 		}
-
 		return props;
 	});
 

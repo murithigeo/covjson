@@ -118,7 +118,7 @@
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.23.0",
 		"globals": "^17.11.0",
-		"layerchart": "^2.14.0",
+		"layerchart": "^2.15.0",
 		"maplibre-gl": "^6.20.0",
 		"mdsvex": "^0.12.7",
 		"mode-watcher": "^1.1.0",
