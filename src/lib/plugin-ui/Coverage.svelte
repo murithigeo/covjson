@@ -15,15 +15,11 @@
 	import type { View, CoverageProps } from './types.js';
 	import { ChartGroup } from 'layerchart';
 	import type { Domain } from 'coveragejson';
-	// import css from '../../routes/layout.css?inline';
 	import { setCovCtx } from './coverage/ctx.svelte.js';
 	import type { Coverage } from '../core';
 	import JsonldContext from './metadata/jsonld-context.svelte';
 	import Css from './css.svelte';
 
-	/**
-	 * @todo add support for string coverages
-	 */
 	let {
 		coverage,
 		selected,
@@ -79,18 +75,6 @@
 		if (!reference) return;
 		emitIndicesChange(coverage.indices);
 	});
-
-	// runs once, in the page's document
-	// if (!document.getElementById('covjson-stylesheet')) {
-	// 	const hoisted = [
-	// 		...(css.match(/@property\s+[^{]+\{[^}]*\}/g) ?? []),
-	// 		...(css.match(/@font-face\s*\{[^}]*\}/g) ?? [])
-	// 	].join('\n');
-	// 	const el = document.createElement('style');
-	// 	el.id = 'covjson-stylesheet';
-	// 	el.textContent = hoisted;
-	// 	document.head.append(el);
-	// }
 </script>
 
 <Css />
