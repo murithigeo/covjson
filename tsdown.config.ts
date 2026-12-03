@@ -18,5 +18,8 @@ export default defineConfig({
 			plugins: [tailwind(), url({ url: 'inline', fallback: () => 'copy' })]
 		},
 		minify: true
+	},
+	loader: {
+		'.svg': 'text'
 	}
 });

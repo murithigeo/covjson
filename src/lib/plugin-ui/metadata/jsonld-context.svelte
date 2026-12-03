@@ -3,10 +3,10 @@
 	import Logo from '#lib/assets/json-ld-logo.svg';
 	import { NameSpaces } from '#lib/core/constants.ts';
 	interface Props {
-		'@context': ReturnType<typeof getLdContext>;
+		context: ReturnType<typeof getLdContext>;
 	}
 
-	let { '@context': context }: Props = $props();
+	let { context }: Props = $props();
 </script>
 
 {#if typeof context === 'string' && context !== NameSpaces.covjson}
