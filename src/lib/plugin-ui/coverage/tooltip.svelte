@@ -116,52 +116,56 @@
 	});
 </script>
 
-<Tooltip.Root pointerEvents portal={false} class="rounded-none">
-	<Tooltip.Header>
-		<Tooltip.List class="w-full">
-			{#each header as [key, value] (key)}
-				<Tooltip.Item
-					{valueAlign}
-					{classes}
-					label={ctx.coverage?.referencing?.csAxes.get(key)?.name.query()?.value ?? key}
-					{value}
-				/>
-			{/each}
-		</Tooltip.List>
-	</Tooltip.Header>
-
-	{#each rows as data, i (i)}
-		<Tooltip.List>
-			{#if data.header}
-				{#each data.header as [k, { value, label }] (k)}
-					<Tooltip.Item {label} {value} {classes} {valueAlign} />
+<Tooltip.Root pointerEvents portal={false} variant="none">
+	<div
+		class="grid min-w-36 items-start gap-1.5 rounded-none border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl"
+	>
+		<Tooltip.Header>
+			<Tooltip.List class="w-full">
+				{#each header as [key, value] (key)}
+					<Tooltip.Item
+						{valueAlign}
+						{classes}
+						label={ctx.coverage?.referencing?.csAxes.get(key)?.name.query()?.value ?? key}
+						{value}
+					/>
 				{/each}
+			</Tooltip.List>
+		</Tooltip.Header>
+
+		{#each rows as data, i (i)}
+			<Tooltip.List>
+				{#if data.header}
+					{#each data.header as [k, { value, label }] (k)}
+						<Tooltip.Item {label} {value} {classes} {valueAlign} />
+					{/each}
+				{/if}
+				{#each data.rows as { key, category, value, color } (key)}
+					<Tooltip.Item
+						{valueAlign}
+						classes={{
+							...classes,
+							value: classes.value.concat(active === key ? ' font-bold' : '')
+						}}
+						{color}
+						{value}
+					>
+						{#snippet label()}
+							<div class="flex flex-col">
+								<p class="{classes.label} capitalize {active === key ? 'font-bold' : ''}">
+									{key}
+								</p>
+								{#if !isUndefined(category)}
+									<p class="text-muted-foreground">{category}</p>
+								{/if}
+							</div>
+						{/snippet}
+					</Tooltip.Item>
+				{/each}
+			</Tooltip.List>
+			{#if i < tooltip.length - 1}
+				<Tooltip.Separator />
 			{/if}
-			{#each data.rows as { key, category, value, color } (key)}
-				<Tooltip.Item
-					{valueAlign}
-					classes={{
-						...classes,
-						value: classes.value.concat(active === key ? ' font-bold' : '')
-					}}
-					{color}
-					{value}
-				>
-					{#snippet label()}
-						<div class="flex flex-col">
-							<p class="{classes.label} capitalize {active === key ? 'font-bold' : ''}">
-								{key}
-							</p>
-							{#if !isUndefined(category)}
-								<p class="text-muted-foreground">{category}</p>
-							{/if}
-						</div>
-					{/snippet}
-				</Tooltip.Item>
-			{/each}
-		</Tooltip.List>
-		{#if i < tooltip.length - 1}
-			<Tooltip.Separator />
-		{/if}
-	{/each}
+		{/each}
+	</div>
 </Tooltip.Root>

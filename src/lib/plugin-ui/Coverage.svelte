@@ -15,14 +15,11 @@
 	import type { View, CoverageProps } from './types.js';
 	import { ChartGroup } from 'layerchart';
 	import type { Domain } from 'coveragejson';
-	import css from '../../routes/layout.css?inline';
 	import { setCovCtx } from './coverage/ctx.svelte.js';
 	import type { Coverage } from '../core';
 	import JsonldContext from './metadata/jsonld-context.svelte';
+	import Css from './css.svelte';
 
-	/**
-	 * @todo add support for string coverages
-	 */
 	let {
 		coverage,
 		selected,
@@ -79,6 +76,8 @@
 		emitIndicesChange(coverage.indices);
 	});
 </script>
+
+<Css />
 
 <Card.Root {id}>
 	<Card.Header>
@@ -142,8 +141,6 @@
 		{/if}
 	</Card.Content>
 	<Card.Footer class="flex flex-col">
-		<JsonldContext @context={coverage['@context']} />
+		<JsonldContext context={coverage['@context']} />
 	</Card.Footer>
 </Card.Root>
-
-<svelte:element this={'style'}>{css}</svelte:element>

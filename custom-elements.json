@@ -92,6 +92,27 @@
               "attribute": "labels",
               "reflects": true,
               "privacy": "public"
+            },
+            {
+              "kind": "field",
+              "name": "onIndicesChange",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "on-indices-change",
+              "reflects": true,
+              "privacy": "public"
+            },
+            {
+              "kind": "field",
+              "name": "show",
+              "type": {
+                "text": "string"
+              },
+              "default": "{ parameters: true, parameterGroups: true }",
+              "attribute": "show",
+              "reflects": true,
+              "privacy": "public"
             }
           ],
           "attributes": [
@@ -151,6 +172,21 @@
               },
               "default": "{}",
               "fieldName": "labels"
+            },
+            {
+              "name": "on-indices-change",
+              "type": {
+                "text": "string"
+              },
+              "fieldName": "onIndicesChange"
+            },
+            {
+              "name": "show",
+              "type": {
+                "text": "string"
+              },
+              "default": "{ parameters: true, parameterGroups: true }",
+              "fieldName": "show"
             }
           ]
         }

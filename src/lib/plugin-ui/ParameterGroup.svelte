@@ -7,7 +7,7 @@
 	import { type ParameterGroup } from '#lib/core/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
-	import css from '../../routes/layout.css?inline';
+	import Css from './css.svelte';
 	interface Props {
 		data: ParameterGroup;
 	}
@@ -15,6 +15,7 @@
 	let { data }: Props = $props();
 </script>
 
+<Css />
 <Card.Root class="w-full">
 	<Card.Header>
 		<Card.Title>{data.id || data.label.query()?.value || 'No Id Available'}</Card.Title>
@@ -42,4 +43,3 @@
 		</Accordion.Root>
 	</Card.Content>
 </Card.Root>
-<svelte:element this={'style'}>{css}</svelte:element>

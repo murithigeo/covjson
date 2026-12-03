@@ -12,8 +12,8 @@
 	import Stats from './metadata/parameter/stats.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import Colour from './metadata/parameter/colour.svelte';
-	import css from '../../routes/layout.css?inline';
 	import type { RangeStatistics, ParameterColor } from './types.d.ts';
+	import Css from './css.svelte';
 
 	let {
 		parameter,
@@ -31,6 +31,7 @@
 	const variant: BadgeVariant = 'outline';
 </script>
 
+<Css />
 <Card.Root id="parameter-{parameter.key}">
 	<Card.Header>
 		<Card.Title class="flex flex-row space-x-2">
@@ -119,5 +120,3 @@
 		</Accordion.Root>
 	</Card.Content>
 </Card.Root>
-
-<svelte:element this={'style'}>{css}</svelte:element>
