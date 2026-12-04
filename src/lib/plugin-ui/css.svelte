@@ -1,17 +1,15 @@
 <script lang="ts">
 	import css from '#app.css?inline';
-	const process = (css: string) =>
-		[
-			...(css.match(/@property\s+[^{]+\{[^}]*\}/g) ?? []),
-			...(css.match(/@font-face\s*\{[^}]*\}/g) ?? [])
-		].join('\n');
-	const str = process(css);
+	import { browser } from '$app/env';
 </script>
 
 <svelte:head>
-	{#if !document.getElementById('covjson-stylesheet')}
+	{#if browser && !document.getElementById('covjson-stylesheet')}
 		<svelte:element this={'style'} id="covjson-stylesheet">
-			{str}
+			{[
+				...(css.match(/@property\s+[^{]+\{[^}]*\}/g) ?? []),
+				...(css.match(/@font-face\s*\{[^}]*\}/g) ?? [])
+			].join('\n')}
 		</svelte:element>
 	{/if}
 </svelte:head>
