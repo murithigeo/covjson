@@ -13,8 +13,8 @@
 			);
 
 			const el = document.createElement('covjson-coverage');
-			// el.classList.toggle('dark');
-			el.coverage = coverage.denormalize(); // set before it is connected
+			el.classList.toggle('dark');
+			el.coverage = coverage; // set before it is connected
 			el.colors = { FOO: { default: 'blue' }, TEMP: { default: 'maroon' } };
 			el.config = { x: 't', fx: 'x' };
 			el.axisNames = { x: true, t: true };

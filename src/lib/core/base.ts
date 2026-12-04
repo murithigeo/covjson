@@ -4,13 +4,9 @@ import type { Indices, Template } from './types';
 import type { BBox } from 'geojson';
 import { bboxToPolygon, getLdContext } from './utils.ts';
 
-export abstract class Base<T> implements Template<T> {
+export abstract class Base<T> implements Template {
 	_properties: Record<string, unknown>;
-	/**
-	 *
-	 * @param properties The properties not explicitly defined on the class
-	 */
-	constructor(properties: Template<T>['_properties']) {
+	constructor(properties: Template['_properties']) {
 		this._properties = properties;
 	}
 	get '@context'() {
@@ -21,7 +17,6 @@ export abstract class Base<T> implements Template<T> {
 	async reproject(referencing: Referencing | ReferenceSystemConnection[] | ReferencingOptions) {
 		const ref = await new Referencing(this.referencing).to(referencing);
 		this._reproject(ref);
-
 		this.referencing = ref;
 		return this;
 	}
@@ -30,14 +25,10 @@ export abstract class Base<T> implements Template<T> {
 	 * If you extend this class to reproject the domain, remember to overwrite the "referencing" property using the "connections" Referencing member to ensure that coordinates do not lose their anchors
 	 */
 	abstract _reproject(referencing: Referencing): this | Promise<this>;
-
-	/**
-	 * Copies the arguments used to instantiate the class
-	 * For most cases, this maybe used to return a "clean" Domain,Coverage,CoverageCollection
-	 * Use normalize to convert axis to get Regularly Spaced Axis wheneve possible
-	 */
-	abstract toJSON(normalize?: boolean): T;
-
+	abstract toJSON(normalize?: boolean): T & Record<string, unknown>;
+	toString(): string {
+		return JSON.stringify(this.toJSON());
+	}
 	abstract _normalize(): T;
 	/**
 	 * Returns a new instance of this class using return of the toJSON method

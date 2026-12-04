@@ -3,15 +3,19 @@ import { Range } from './ranges';
 import type { BBox } from 'geojson';
 import type { getLdContext } from './utils';
 
-export interface Template<T> {
+export interface Template {
 	/**
-	 * The plain JSON Object used as argument
+	 * Use this method to serialize the object, preferrably with other properties you want to init
 	 */
-	toJSON(): T;
+	toJSON(): unknown;
+	/**
+	 * Serializes to a plain string
+	 */
+	toString(): string;
 	/**
 	 * The context
 	 */
-	get '@context'(): ReturnType<typeof getLdContext>;
+	'@context': ReturnType<typeof getLdContext>;
 	/**
 	 * CoverageJSON documents typically include consumer specific properties so dont discard
 	 */

@@ -216,7 +216,7 @@
               "kind": "field",
               "name": "parameter",
               "type": {
-                "text": "Parameter"
+                "text": "Parameter | ReturnType<Parameter['toJSON']>"
               },
               "attribute": "parameter",
               "reflects": false,
@@ -258,7 +258,7 @@
             {
               "name": "parameter",
               "type": {
-                "text": "Parameter"
+                "text": "Parameter | ReturnType<Parameter['toJSON']>"
               },
               "fieldName": "parameter"
             },
