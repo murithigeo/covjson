@@ -13,6 +13,7 @@ import { getLdContext } from './utils';
 
 abstract class Metadata<T> implements Template {
 	_properties: Record<string, unknown>;
+	__ = true;
 	constructor(properties: Record<string, unknown>) {
 		this._properties = properties;
 	}
@@ -260,7 +261,7 @@ export class ParameterGroup extends Metadata<CoverageJSON.ParameterGroup> {
 			type: this.type,
 			members: [...this.members] as [string, ...string[]],
 			observedProperty: this.observedProperty?.toJSON(),
-			label: Object.fromEntries(this.label)
+			label: this.label.toJSON()
 		};
 	}
 }

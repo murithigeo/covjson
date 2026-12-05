@@ -34,8 +34,7 @@
 	}: CoverageProps<D> = $props();
 
 	let coverage = $derived.by(() => {
-		// check why instanceof Coverage does not work
-		return 'axesSize' in cov ? cov : new Coverage(cov, cov.options);
+		return '__' in cov ? cov : new Coverage(cov, cov.options);
 	});
 
 	const ctx = $derived(setCovCtx());

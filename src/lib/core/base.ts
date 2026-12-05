@@ -5,6 +5,7 @@ import type { BBox } from 'geojson';
 import { bboxToPolygon, getLdContext } from './utils.ts';
 
 export abstract class Base<T> implements Template {
+	__ = true;
 	_properties: Record<string, unknown>;
 	constructor(properties: Template['_properties']) {
 		this._properties = properties;

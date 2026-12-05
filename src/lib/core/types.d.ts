@@ -20,6 +20,10 @@ export interface Template {
 	 * CoverageJSON documents typically include consumer specific properties so dont discard
 	 */
 	_properties: Record<string, unknown>;
+	/**
+	 * Instead of checking for arbitary props to ascertain that prop is a class, use this
+	 */
+	__: boolean;
 }
 
 /**
