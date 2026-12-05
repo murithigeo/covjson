@@ -16,22 +16,22 @@
 	import Css from './css.svelte';
 
 	let {
-		parameter,
+		parameter: param,
 		stats,
 		color,
 		showTitle = true
 	}: {
-		parameter: Parameter;
+		parameter: Parameter | ReturnType<Parameter['toJSON']>;
 		stats?: RangeStatistics;
 		color?: ParameterColor;
 		showTitle?: boolean;
 	} = $props();
-
+	let parameter = $derived('__' in param ? param : new Parameter(param, param.key));
 	let dataType = $derived(parameter._properties['data-type'] ?? stats?.['data-type']);
 	const variant: BadgeVariant = 'outline';
 </script>
 
-<Css />
+<Css host={$host()} />
 <Card.Root id="parameter-{parameter.key}">
 	<Card.Header>
 		<Card.Title class="flex flex-row space-x-2">

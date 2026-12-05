@@ -99,7 +99,7 @@ interface ParameterColor {
 export type Config = Partial<Record<ChartDimension, Axis>>;
 
 export interface CoverageProps<D extends Domain = Domain> {
-	coverage: Coverage<D>;
+	coverage: Coverage<D> | ReturnType<Coverage<D>['toJSON']>;
 	/**
 	 * Only show these parameters
 	 * Defaults to all range keys

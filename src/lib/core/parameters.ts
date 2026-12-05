@@ -11,8 +11,9 @@ import { isNull, isUndefined } from './domain/utils.ts';
 import type { EdrParameterProperties, Template } from './types.ts';
 import { getLdContext } from './utils';
 
-abstract class Metadata<T> implements Template<T> {
+abstract class Metadata<T> implements Template {
 	_properties: Record<string, unknown>;
+	__ = true;
 	constructor(properties: Record<string, unknown>) {
 		this._properties = properties;
 	}
@@ -22,6 +23,9 @@ abstract class Metadata<T> implements Template<T> {
 	abstract id?: string;
 	get ['@context']() {
 		return getLdContext(this._properties);
+	}
+	toString(): string {
+		return JSON.stringify(this.toJSON());
 	}
 }
 
@@ -74,7 +78,7 @@ export class Parameter extends Metadata<PR & EdrParameterProperties> {
 	categoryEncoding?: CategoryEncoding;
 	declare _properties: EdrParameterProperties & Record<string, unknown>;
 
-	constructor(pr: PR, key: string) {
+	constructor(pr: PR | ReturnType<Parameter['toJSON']>, key?: string) {
 		const {
 			type,
 			label,
@@ -90,16 +94,16 @@ export class Parameter extends Metadata<PR & EdrParameterProperties> {
 		this.label = new I18N(label);
 		this.description = new I18N(description);
 		this.id = id;
-		this.key = key;
+		this.key = ('key' in properties ? properties.key : key) ?? '';
 		if (unit) this.unit = new Unit(unit);
 		if (categoryEncoding) this.categoryEncoding = new CategoryEncoding(categoryEncoding);
 		this.observedProperty = new ObservedProperty(observedProperty, this.categoryEncoding);
 		this._properties = properties;
 	}
 
-	toJSON(): PR & EdrParameterProperties {
+	toJSON(): PR & EdrParameterProperties & { key: string | undefined } {
 		return {
-			...this._properties,
+			...{ key: this.key, ...this._properties },
 			type: this.type,
 			observedProperty: this.observedProperty?.toJSON(),
 			unit: this.observedProperty.categories ? undefined : this.unit?.toJSON(),
@@ -257,7 +261,7 @@ export class ParameterGroup extends Metadata<CoverageJSON.ParameterGroup> {
 			type: this.type,
 			members: [...this.members] as [string, ...string[]],
 			observedProperty: this.observedProperty?.toJSON(),
-			label: Object.fromEntries(this.label)
+			label: this.label.toJSON()
 		};
 	}
 }

@@ -16,12 +16,12 @@
 	import { ChartGroup } from 'layerchart';
 	import type { Domain } from 'coveragejson';
 	import { setCovCtx } from './coverage/ctx.svelte.js';
-	import type { Coverage } from '../core';
+	import { Coverage } from '../core';
 	import JsonldContext from './metadata/jsonld-context.svelte';
 	import Css from './css.svelte';
 
 	let {
-		coverage,
+		coverage: cov,
 		selected,
 		colors,
 		id,
@@ -32,6 +32,10 @@
 		onIndicesChange,
 		show = { parameters: true, parameterGroups: true }
 	}: CoverageProps<D> = $props();
+
+	let coverage = $derived.by(() => {
+		return '__' in cov ? cov : new Coverage(cov, cov.options);
+	});
 
 	const ctx = $derived(setCovCtx());
 	$effect(() => ctx.setCoverage(coverage));
@@ -77,7 +81,7 @@
 	});
 </script>
 
-<Css />
+<Css host={$host()} />
 
 <Card.Root {id}>
 	<Card.Header>

@@ -1,4 +1,4 @@
-import type { Coverage as CRG, Domain, NdArray, Position } from 'coveragejson';
+import type { Coverage as CRG, Domain, NdArray, Position, Ranges } from 'coveragejson';
 import { Base } from './base.ts';
 import { Parameter, ParameterGroup } from './parameters.ts';
 import { BaseDomain, getDomain, isUndefined } from './domain/index.ts';
@@ -31,7 +31,10 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	uuid: string;
 	indices: Map<string, number>;
 	options: CoverageOptions;
-	constructor(coverage: CRG<D | InferDomainClass<D>>, options: CoverageOptions = {}) {
+	constructor(
+		coverage: CRG<D | InferDomainClass<D>> | ReturnType<Coverage['toJSON']>,
+		options: CoverageOptions = {}
+	) {
 		const {
 			type,
 			domain,
@@ -46,7 +49,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 
 		this.type = type;
 		this.id = id;
-		this.domain = domain instanceof BaseDomain ? domain : getDomain<D>(domain);
+		this.domain = domain instanceof BaseDomain ? domain : getDomain(domain);
 		this.domainType = this.domain.domainType || domainType;
 
 		this.ranges = new Map();
@@ -66,7 +69,8 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		this.parameterGroups = parameterGroups.map((e) => new ParameterGroup(e));
 		this.uuid = nanoid();
 		this.indices = new Map(this.axesSize.keys().map((k) => [k, 0]));
-		this.options = options;
+		if ('indices' in properties) this.indices = new Map([...this.indices, ...properties.indices]);
+		this.options = 'options' in properties ? properties.options : options;
 	}
 	/**
 	 * Remote NdArrays.
@@ -161,22 +165,30 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		return this;
 	}
 
-	/**
-	 * @todo add explicit types that it returns {ranges:Record<string,NdArray>}
-	 */
-	toJSON(normalize = true): CRG<D> {
+	toJSON(normalize = true) {
+		let ranges: Ranges = this.ranges
+			.entries()
+			.reduce((l: Ranges, [k, v]) => ({ ...l, [k]: typeof v === 'string' ? v : v.toJSON() }), {});
+		ranges = { ...ranges, ...Object.fromEntries(this._ranges) };
 		return {
 			...this._properties,
 			type: this.type,
-			domain: JSON.parse(JSON.stringify(this.domain.toJSON(normalize))),
-			ranges: this.ranges
-				.entries()
-				.reduce((l, [k, v]) => ({ ...l, [k]: typeof v === 'string' ? v : v.toJSON() }), {}),
+			domain: this.domain.toJSON(normalize),
+			ranges,
 			domainType: this.domain.domainType,
-			parameters: this.parameters.entries().reduce((l, r) => ({ ...l, [r[0]]: r[1].toJSON() }), {}),
+			parameters: this.parameters
+				.entries()
+				.reduce(
+					(l: Record<string, CoverageJSON.Parameter>, r) => ({ ...l, [r[0]]: r[1].toJSON() }),
+					{}
+				),
 			parameterGroups: this.parameterGroups.length
 				? this.parameterGroups.map((v) => v.toJSON())
-				: undefined
+				: undefined,
+			indices: [...this.indices.entries()],
+			uuid: this.uuid,
+			options: this.options,
+			id: this.id
 		};
 	}
 	_reproject(referencing: Referencing): this {

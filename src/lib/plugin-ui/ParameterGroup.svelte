@@ -4,18 +4,20 @@
 	import ObservedProperty from './metadata/observed-property.svelte';
 	import LocaleTable from './metadata/locale-table.svelte';
 	import * as Accordion from '#lib/components/ui/accordion/index.js';
-	import { type ParameterGroup } from '#lib/core/index.js';
+	import { ParameterGroup } from '#lib/core/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import Css from './css.svelte';
+
 	interface Props {
-		data: ParameterGroup;
+		data: ParameterGroup | CoverageJSON.ParameterGroup;
 	}
 
-	let { data }: Props = $props();
+	let { data: pGroup }: Props = $props();
+	let data = $derived('__' in pGroup ? pGroup : new ParameterGroup(pGroup));
 </script>
 
-<Css />
+<Css host={$host()} />
 <Card.Root class="w-full">
 	<Card.Header>
 		<Card.Title>{data.id || data.label.query()?.value || 'No Id Available'}</Card.Title>
