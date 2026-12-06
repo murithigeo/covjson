@@ -21,7 +21,10 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 	parameters: Map<string, Parameter>;
 	parameterGroups: ParameterGroup[];
 	options: CoverageOptions;
-	constructor(doc: CoverageCollectionArg<D>, options?: CoverageOptions) {
+	constructor(
+		doc: CoverageCollectionArg<D> | ReturnType<CoverageCollection<D>['toJSON']>,
+		options?: CoverageOptions
+	) {
 		const {
 			type,
 			domainType,
@@ -32,7 +35,7 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 			...properties
 		} = doc;
 		super(properties);
-		this.options = { ...options, ranges: options?.ranges || {} };
+		this.options = ('options' in properties ? properties.options : options) ?? {};
 		this.type = type;
 		this.domainType = domainType;
 		this.parameterGroups = parameterGroups.map((e) => new ParameterGroup(e));
@@ -44,18 +47,10 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 
 		this.coverages = [];
 
-		for (const coverage of coverages) {
-			if (coverage instanceof Coverage) {
-				this.coverages.push(coverage);
-				this.parameters = new Map([...this.parameters, ...coverage.parameters]);
-				if (!coverage.referencing) coverage.domain.referencing = this.referencing;
-				continue;
-			}
-			Coverage.load(coverage, this.options).then((cov) => {
-				this.parameters = new Map([...this.parameters, ...cov.parameters]);
-				if (!cov.referencing) cov.domain.referencing = this.referencing;
-				this.coverages.push(cov);
-			});
+		for (let coverage of coverages) {
+			if (!(coverage instanceof Coverage)) coverage = new Coverage(coverage, options);
+			this.coverages.push(coverage);
+			this.parameters = new Map([...this.parameters, ...coverage.parameters]);
 		}
 	}
 
@@ -80,11 +75,13 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 		this.referencing = referencing;
 		for (let i = 0; i < this.coverages.length; i++) {
 			this.coverages[i] = await this.coverages[i].reproject(referencing);
-			delete this.coverages[i].domain.referencing;
 		}
 		return this;
 	}
-	toJSON(normalize = true): CovColl<D> {
+	toJSON(normalize = true): Omit<CovColl<D>, 'coverages'> & {
+		options: CoverageOptions;
+		coverages: ReturnType<Coverage<D>['toJSON']>[];
+	} {
 		return {
 			...this._properties,
 			type: this.type,
@@ -95,7 +92,8 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 				.entries()
 				.reduce((l, [id, param]) => ({ ...l, [id]: param.toJSON() }), {}),
 			parameterGroups: this.parameterGroups.map((e) => e.toJSON()),
-			referencing: this.referencing.toJSON()
+			referencing: this.referencing.toJSON(),
+			options: this.options
 		};
 	}
 	get featurecollection(): FeatureCollection<

@@ -1,10 +1,8 @@
-import { mdsvex } from 'mdsvex';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
 import adapter from '@sveltejs/adapter-vercel';
-
 export default defineConfig({
 	plugins: [
 		tailwindcss(),
@@ -15,8 +13,6 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
 				customElement: ({ filename }) => filename.includes('src/lib/plugin-ui')
 			},
-			// prebundleSvelteLibraries: true,
-			preprocess: [mdsvex({ extensions: ['.svx', '.md'] })],
 			extensions: ['.svelte', '.svx', '.md'],
 			adapter: adapter()
 		})

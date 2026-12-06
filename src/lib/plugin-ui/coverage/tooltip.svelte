@@ -57,7 +57,7 @@
 					if (Array.isArray(value)) value = JSON.stringify(value, null, 2);
 					if (typeof value === 'string') {
 						header.set(series, {
-							label: ctx.coverage?.referencing?.csAxes.get(series)?.name.query()?.value ?? series,
+							label: ctx.referencing?.csAxes.get(series)?.name.query()?.value ?? series,
 							value
 						});
 					} else {
@@ -65,7 +65,7 @@
 							let val = value[k];
 							header.set(k, {
 								value: val,
-								label: ctx.coverage?.referencing?.csAxes.get(k)?.name.query()?.value ?? k
+								label: ctx.referencing?.csAxes.get(k)?.name.query()?.value ?? k
 							});
 						}
 					}

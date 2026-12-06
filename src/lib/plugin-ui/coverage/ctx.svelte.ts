@@ -1,5 +1,5 @@
 import type { Coverage } from '#lib/core/coverage.ts';
-import { getContext, onDestroy, setContext } from 'svelte';
+import { getContext, hasContext, onDestroy, setContext } from 'svelte';
 import type {
 	Axis,
 	ChartDimension,
@@ -21,8 +21,10 @@ import {
 	Range
 } from '#lib/core/index.ts';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import { getCollectionCtx, hasCollectionCtx } from '../collection/ctx.svelte';
 
 export class CoverageContext {
+	collectionCtx = $derived(hasCollectionCtx() ? getCollectionCtx() : undefined);
 	coverage = $state<Coverage>();
 	formatters?: Formatters;
 	indices = $derived(new SvelteMap(this.coverage?.indices));
@@ -36,6 +38,7 @@ export class CoverageContext {
 	colors = new SvelteMap<string, ParameterColor>();
 	tooltip = $state<Array<DataRow>>([]);
 	data = new SvelteMap<ReturnType<typeof this.buildDataKey>, DataRow>();
+	referencing = $derived(this.coverage?.referencing ?? this.collectionCtx?.collection?.referencing);
 	chartData = $derived.by(() => {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const config = new Set(this.config.values());
@@ -213,7 +216,7 @@ export class CoverageContext {
 		if (!colors) colors = { default: getRandomColor() };
 		this.colors.set(id, { ...colors, ...(this.colors.get(id) || {}) });
 	}
-	setConfig(opts: Pick<CoverageProps, 'axisNames' | 'config' | 'coverage'>) {
+	setConfig(opts: Pick<CoverageProps, 'axisNames' | 'config'> & { coverage: Coverage }) {
 		const defaults = this.defaultAxesConfigs(opts.coverage);
 		opts.axisNames = opts.axisNames || defaults.axisNames;
 		opts.config = opts.config || defaults.config;
@@ -249,7 +252,7 @@ const SYMBOL = Symbol('COVERAGE');
 
 export const setCovCtx = () => setContext(SYMBOL, new CoverageContext());
 export const getCovCtx = () => getContext<ReturnType<typeof setCovCtx>>(SYMBOL);
-
+export const hasCovCtx = () => hasContext(SYMBOL);
 /**
  *
  * @param vals Should be sorted
@@ -272,7 +275,7 @@ class Box {
 	}
 }
 
-export function makeIndicesReactive(cov: Coverage) {
+function makeIndicesReactive(cov: Coverage) {
 	const indices = new Box(cov.indices);
 	Object.defineProperty(cov, 'indices', {
 		get: () => indices.value,

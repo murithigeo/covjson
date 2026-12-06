@@ -63,7 +63,7 @@
 		if (!x) return undefined;
 		if (x === 'composite') return 'Node/Datetime';
 
-		const csAxis = ctx.coverage?.referencing?.csAxes.get(x);
+		const csAxis = ctx?.referencing?.csAxes.get(x);
 		if (!csAxis) return x;
 		return csAxis.name.query()?.value || x;
 	});

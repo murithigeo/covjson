@@ -2,23 +2,23 @@
 
 <script lang="ts" module>
 	// eslint-disable-next-line no-import-assign
-	export type { CoverageProps } from './types';
+	export type { CoverageProps } from '../types.js';
 	// Show referencing info in footer
 </script>
 
 <script lang="ts" generics="D extends Domain=Domain">
-	import DataView from './coverage/data-view.svelte';
+	import DataView from './data-view.svelte';
 	import { ChartColumnIcon, TableIcon, VariableIcon } from '@lucide/svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
-	import type { View, CoverageProps } from './types.js';
+	import type { View, CoverageProps } from '../types.js';
 	import { ChartGroup } from 'layerchart';
 	import type { Domain } from 'coveragejson';
-	import { setCovCtx } from './coverage/ctx.svelte.js';
-	import { Coverage } from '../core';
-	import JsonldContext from './metadata/jsonld-context.svelte';
-	import Css from './css.svelte';
+	import { setCovCtx } from './ctx.svelte.js';
+	import { Coverage } from '../../core/index.js';
+	import JsonldContext from '../metadata/jsonld-context.svelte';
+	import Css from '../css.svelte';
 
 	let {
 		coverage: cov,

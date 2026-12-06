@@ -1,5 +1,6 @@
 <script lang="ts">
 	import './layout.css';
+	import './site.css';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import { toggleMode } from 'mode-watcher';
@@ -8,7 +9,7 @@
 	const { children } = $props();
 </script>
 
-<div class="flex h-screen flex-col content-center gap-1 p-2">
+<div class="mx-auto flex h-screen w-full flex-col content-center gap-1 p-2">
 	<ModeWatcher />
 	<Button onclick={toggleMode} variant="outline" size="icon">
 		<SunIcon

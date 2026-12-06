@@ -6,17 +6,17 @@ const conf: DefineConfigOptions = {
 export default [
 	...defineConfig({
 		entry: './src/lib/plugin-ui/Coverage.svelte',
-		ssrEntryFileName: 'Coverage-ssr',
+		ssrEntryFileName: 'Coverage',
 		...conf
 	}),
 	...defineConfig({
 		entry: './src/lib/plugin-ui/Parameter.svelte',
-		ssrEntryFileName: 'Parameter-ssr',
+		ssrEntryFileName: 'Parameter',
 		...conf
 	}),
 	...defineConfig({
 		entry: './src/lib/plugin-ui/ParameterGroup.svelte',
-		ssrEntryFileName: 'ParameterGroup-ssr',
+		ssrEntryFileName: 'ParameterGroup',
 		...conf
 	}),
 	...defineConfig({

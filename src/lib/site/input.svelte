@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Ajv from 'ajv';
-	import v1 from '../json/schemas/1_0.json' with { type: 'json' };
+	import v1 from '#lib/site/schemas/1.0.json' with { type: 'json' };
 	import covjsonOrgData from './data.js';
 	import { TrashIcon } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
