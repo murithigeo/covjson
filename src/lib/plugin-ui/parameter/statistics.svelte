@@ -4,7 +4,7 @@
 	import { isUndefined, isNull } from '#lib/core/index.js';
 	import type { ClassValue } from 'clsx';
 	import { cn } from '#lib/utils.js';
-	import type { RangeStatistics } from '../../types.js';
+	import type { RangeStatistics } from '../types.js';
 
 	let {
 		min,

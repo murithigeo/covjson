@@ -5,7 +5,8 @@ import {
 	type MapGeoJSONFeature,
 	type GeoJSONSourceDiff,
 	type GeoJSONFeatureDiff,
-	LngLat
+	LngLat,
+	Map
 } from 'maplibre-gl';
 import {
 	CoverageCollection,
@@ -29,7 +30,7 @@ import type { Feature } from 'geojson';
 export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 	_coveragecollection: CoverageCollection<D>;
 	_referencing?: Referencing;
-	options: WithRequiredProperty<PluginOptions<D>, 'onRangeLoadError'>;
+	options: WithRequiredProperty<PluginOptions<D>, 'onRangeLoadError' | 'listenTo'>;
 	constructor(
 		id: string,
 		options: PluginOptions<D>,
@@ -53,6 +54,10 @@ export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 			onRangeLoadError(data) {
 				if (options.onRangeLoadError) return options.onRangeLoadError(data);
 				console.error('This plugin does not support top level NdArrays', JSON.stringify(data));
+			},
+			listenTo: {
+				events: [...new Set(options.listenTo?.events)],
+				layerIds: [...new Set(options.listenTo?.layerIds)]
 			}
 		};
 		this._coveragecollection = new CoverageCollection({
@@ -126,10 +131,18 @@ export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 		this.setData(this._coveragecollection.featurecollection);
 		this.options?.onData?.(this._coveragecollection);
 	}
-	/**
-	 * Adapted closely to GeoJSON's source
-	 * @todo call the GeoJSON.updateData method
-	 */
+	onAdd(map: Map): void {
+		super.onAdd(map);
+		const existingLayers = this.options.listenTo.layerIds.filter((id) => !!map.getLayer(id));
+		for (const event of this.options.listenTo.events) {
+			map.on(event, existingLayers, (e) => {
+				const features = e.features || [];
+				// // Because there might be conflicting coverages, ensure only unique uuids exists
+				e.coverages = this.getCoveragesFromFeatureList(features, e.lngLat);
+			});
+		}
+	}
+
 	async updateCovData(diff: CoverageJSONSourceDiff<D>): Promise<void> {
 		const geojsonDiff: GeoJSONSourceDiff = { add: [], update: [], remove: [] };
 		if (diff.add) {

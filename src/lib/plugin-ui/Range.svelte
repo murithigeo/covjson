@@ -1,41 +1,110 @@
+<svelte:options customElement="covjson-range" />
+
+<script lang="ts" module>
+	export type { RangeProps };
+</script>
+
 <script lang="ts">
+	import Css from './css.svelte';
 	import * as Table from '#lib/components/ui/table/index.js';
-	import { CustomDate, getFlatKey, isNull, isUndefined } from '#lib/core/index.js';
-	import type { Axis, Data, TableProps } from '../types.js';
-	import { getCovCtx } from './ctx.svelte.js';
+	import {
+		cartesianProduct,
+		CustomDate,
+		getFlatKey,
+		isNull,
+		isUndefined,
+		Range,
+		type DataRow
+	} from '#lib/core/index.js';
+	import type { NdArray } from 'coveragejson';
+	import type { Axis, Data } from './types.js';
 
-	let { data = $bindable(), key, stats, categoric }: TableProps = $props();
+	interface RangeProps {
+		data: Range | ReturnType<Range['toJSON']> | NdArray | DataRow[];
+		axesSize?: Record<string, number>;
+		resolver?: (
+			axisName: string,
+			index: number
+		) => string | CustomDate | Record<string, string> | undefined;
+		/**
+		 * Check for a `${key}:cat` on each row
+		 */
+		categoric?: boolean;
+		key: string;
+		totalSize?: number;
+		labels?: Partial<Record<string, string | undefined>>;
+	}
+	let {
+		data: d,
+		key,
+		categoric,
+		resolver = (_, i) => i.toString(),
+		axesSize: an,
+		totalSize: ts,
+		labels
+	}: RangeProps = $props();
 
-	const ctx = getCovCtx();
-	let _axes = $derived(
-		ctx.axesSize
+	let range = $derived.by<Range | undefined>(() => {
+		if (Array.isArray(d)) return undefined;
+		if ('__' in d) return d;
+		return new Range(d);
+	});
+	let cache = $state<DataRow[]>([]);
+
+	$effect(() => {
+		if (!Array.isArray(d)) return;
+		cache = d;
+	});
+	let totalSize = $derived.by<number>(() => {
+		if (!isUndefined(ts)) return ts;
+		if (Array.isArray(d)) return 0;
+		if (range) return range.totalSize;
+		return 0;
+	});
+	let axesSize = $derived.by(() => {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		let axesSize = new Map<string, number>();
+		if (an) Object.keys(an).forEach((key) => axesSize.set(key, an[key]));
+		else if (range) range.axisNames.forEach((key, i) => axesSize.set(key, range.shape[i]));
+
+		return axesSize
 			.entries()
 			.filter(([, size]) => size > 0)
-			.toArray()
-			.reverse()
-	);
+			.toArray();
+	});
 
 	const tabularResolve = (an: string, idx: number) => {
-		let value = ctx.resolve(an, idx, false);
+		let value = resolver(an, idx);
 		if (value instanceof CustomDate) value = value.value;
 		if (typeof value === 'string' || !value) return value;
 		if (!Array.isArray(value)) value = Object.values(value);
 		return JSON.stringify(value, null, 2);
 	};
+	// Load everything if it is a direct range
+	async function loadEverything(range: Range): Promise<DataRow[]> {
+		range.options.eagerLoad = true;
+		const arrs = axesSize.map(([, max]) => [...Array(max).keys()]);
+		const indices = cartesianProduct(...arrs).map((idx) =>
+			Object.fromEntries(idx.map((val, i) => [axesSize[i][0], val] as const))
+		);
+		return await Promise.all(indices.map(async (idx) => ({ ...idx, [key]: await range.get(idx) })));
+	}
+	$effect(() => {
+		if (!range) return;
+		loadEverything(range).then((rows) => (cache = rows));
+	});
 </script>
 
+<Css host={$host()} />
 <Table.Root class="table-auto">
 	<Table.Caption>
-		Tabulated {key} data. {data.length}/{stats?.totalSize ?? '--'} values loaded
+		Tabulated {key} data. {cache.length}/{totalSize ?? '--'} values loaded
 	</Table.Caption>
 
 	<Table.Header>
 		<Table.Row>
-			{#each _axes as [axisName] (axisName)}
-				<Table.Head class="border"
-					>{ctx.coverage?.referencing?.csAxes.get(axisName)?.name.query()?.value ??
-						axisName}</Table.Head
-				>
+			{#each axesSize as [axisName] (axisName)}
+				<Table.Head class="border">{labels?.[axisName] ?? axisName}</Table.Head>
 			{/each}
 			<Table.Head class="border">value</Table.Head>
 			{#if categoric}
@@ -54,14 +123,14 @@
 
 		{@render renderAxis({
 			depth: 0,
-			currentRows: data,
+			currentRows: cache,
 			inheritedCells: []
 		})}
 	</Table.Body>
 	<Table.Footer>
-		{#if data.length}
+		{#if cache.length}
 			<Table.Row>
-				{#each _axes as [axisName] (axisName)}
+				{#each axesSize as [axisName] (axisName)}
 					<Table.Head class="border">{axisName}</Table.Head>
 				{/each}
 				<Table.Head class="border">value</Table.Head>
@@ -93,8 +162,8 @@
 		axisName: Axis | string;
 	}[];
 })}
-	{@const [axisName, max] = _axes[depth]}
-	{@const isLastAxis = depth === _axes.length - 1}
+	{@const [axisName, max] = axesSize[depth]}
+	{@const isLastAxis = depth === axesSize.length - 1}
 
 	<!-- Only iterate over indices ('ani') that actually exist in the remaining data -->
 	{@const validIndices = [...Array(max).keys()].filter((ani) =>

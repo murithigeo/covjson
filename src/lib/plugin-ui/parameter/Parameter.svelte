@@ -2,18 +2,18 @@
 
 <script lang="ts">
 	import { Parameter } from '#lib/core/index.js';
-	import LocaleTable from './metadata/locale-table.svelte';
-	import ObservedProperty from './metadata/observed-property.svelte';
+	import I18N from '../I18N.svelte';
+	import ObservedProperty from '../common/observed-property.svelte';
 	import * as Accordion from '#lib/components/ui/accordion/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
 	import { Badge, type BadgeVariant } from '#lib/components/ui/badge/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
-	import CategoryTable from './metadata/category-table.svelte';
-	import Stats from './metadata/parameter/stats.svelte';
+	import CategoryTable from './category-table.svelte';
+	import Stats from './statistics.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import Colour from './metadata/parameter/colour.svelte';
-	import type { RangeStatistics, ParameterColor } from './types.d.ts';
-	import Css from './css.svelte';
+	import Colour from '../common/colour-swatch.svelte';
+	import type { RangeStatistics, ParameterColor } from '../types';
+	import Css from '../css.svelte';
 
 	let {
 		parameter: param,
@@ -64,7 +64,7 @@
 				<Accordion.Trigger>Internationalization</Accordion.Trigger>
 				<Accordion.Content
 					>{#if parameter.label.size + parameter.description.size}
-						<LocaleTable
+						<I18N
 							data={{
 								label: parameter.label,
 								description: parameter.description
@@ -90,7 +90,7 @@
 						</Item.Root>
 					{/if}
 					{#if parameter.unit?.label}
-						<LocaleTable data={{ label: parameter.unit.label }} />
+						<I18N data={{ label: parameter.unit.label }} />
 					{/if}
 				</Accordion.Content>
 			</Accordion.Item>

@@ -4,7 +4,7 @@
 	import type { CoverageProps } from '../types';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as Accordion from '#lib/components/ui/accordion/index.ts';
-	import Parameter from '../Parameter.svelte';
+	import Parameter from '../parameter/Parameter.svelte';
 	import ParameterGroup from '../ParameterGroup.svelte';
 	import { Coverage } from '../coverage/index';
 	import { setCollectionCtx } from './ctx.svelte';

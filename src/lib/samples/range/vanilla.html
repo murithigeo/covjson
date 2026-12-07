@@ -6,6 +6,13 @@
 				"covjson": "https://<CDN>"
 			}
 		</script>
-		<script type="module"></script>
+		<script type="module">
+			import 'covjson/plugin-ui/Range';
+			import { range } from './javascript.js';
+
+			const element = document.createElement('covjson-range');
+			element.range = range;
+			element.totalSize = 100;
+		</script>
 	</body>
 </html>

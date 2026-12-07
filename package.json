@@ -84,11 +84,22 @@
 			"default": "./dist/plugin-ui/client/Range.js"
 		},
 		"./plugin-ui/range/svelte": {
-			"types": "./dist/plugin-ui/client/Range.svelte.types.d.ts"
+			"types": "./dist/plugin-ui/client/Range.svelte-types.d.ts"
 		},
 		"./plugin-ui/range/ssr": {
 			"types": "./dist/plugin-ui/ssr/Range.d.ts",
 			"default": "./dist/plugin-ui/ssr/Range.js"
+		},
+		"./plugin-ui/i18n": {
+			"default": "./dist/plugin-ui/client/I18N.js",
+			"types": "./dist/plugin-ui/client/I18N.d.ts"
+		},
+		"./plugin-ui/i18n/svelte": {
+			"types": "./dist/plugin-ui/client/I18N.svelte-types.d.ts"
+		},
+		"./plugin-ui/i18n/ssr": {
+			"default": "./dist/plugin-ui/ssr/I18N.js",
+			"types": "./dist/plugin-ui/ssr/I18N.d.ts"
 		}
 	},
 	"devDependencies": {

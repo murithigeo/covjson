@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Table from '#lib/components/ui/table/index.js';
 	import type { Category } from '#lib/core/parameters.js';
-	import Color from './parameter/colour.svelte';
+	import Color from '../common/colour-swatch.svelte';
 	import type { Frequencies, ParameterColor } from '../types.js';
 	import { cn } from '#lib/utils.js';
 

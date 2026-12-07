@@ -1,8 +1,8 @@
 <svelte:options customElement="covjson-parametergroup" />
 
 <script lang="ts">
-	import ObservedProperty from './metadata/observed-property.svelte';
-	import LocaleTable from './metadata/locale-table.svelte';
+	import ObservedProperty from './common/observed-property.svelte';
+	import I18N from './I18N.svelte';
 	import * as Accordion from '#lib/components/ui/accordion/index.js';
 	import { ParameterGroup } from '#lib/core/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -31,7 +31,7 @@
 			<Accordion.Item value="i18n">
 				<Accordion.Trigger>Internationalization</Accordion.Trigger>
 				<Accordion.Content>
-					<LocaleTable data={{ label: data.label, description: data.description }} />
+					<I18N data={{ label: data.label, description: data.description }} />
 				</Accordion.Content>
 			</Accordion.Item>
 			<Accordion.Item value="observedProperty" disabled={!data.observedProperty}>

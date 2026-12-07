@@ -13,7 +13,6 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
 				customElement: ({ filename }) => filename.includes('src/lib/plugin-ui')
 			},
-			extensions: ['.svelte', '.svx', '.md'],
 			adapter: adapter()
 		})
 	],

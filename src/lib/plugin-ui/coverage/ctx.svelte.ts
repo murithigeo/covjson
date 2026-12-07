@@ -66,7 +66,6 @@ export class CoverageContext {
 				this.updateRangeStats(key, val);
 			});
 		});
-
 		$effect(() => {
 			const controller = new AbortController();
 			this.coverage
@@ -81,7 +80,7 @@ export class CoverageContext {
 		$effect(() => {
 			for (const rangeId of this.rangeIds) {
 				if (this.colors.has(rangeId)) continue;
-				this.colors.set(rangeId, { default: getRandomColor() });
+				this.colors.set(rangeId, { default: 'black' });
 			}
 		});
 		onDestroy(() => {
@@ -161,16 +160,16 @@ export class CoverageContext {
 	}
 	updateRangeStats(id: string, range: Range) {
 		if (range.dataType === 'string') {
-			if (!this.stats.has(id))
-				this.stats.set(id, {
-					'data-type': range.dataType,
-					median: calculateMedian([
-						...range.values
-							.map((v) => (isNull(v) ? '' : v))
-							.sort((a, b) => a.toString().localeCompare(b.toLocaleString()))
-					]),
-					totalSize: range.totalSize
-				});
+			if (this.stats.has(id)) return;
+			this.stats.set(id, {
+				'data-type': range.dataType,
+				median: calculateMedian([
+					...range.values
+						.map((v) => (isNull(v) ? '' : v))
+						.sort((a, b) => a.toString().localeCompare(b.toLocaleString()))
+				]),
+				totalSize: range.totalSize
+			});
 			return;
 		}
 		const stats: RangeStatistics = {
@@ -213,7 +212,7 @@ export class CoverageContext {
 		}
 	}
 	updateColor(id: string, colors?: ParameterColor) {
-		if (!colors) colors = { default: getRandomColor() };
+		if (!colors) colors = { default: 'black' };
 		this.colors.set(id, { ...colors, ...(this.colors.get(id) || {}) });
 	}
 	setConfig(opts: Pick<CoverageProps, 'axisNames' | 'config'> & { coverage: Coverage }) {
@@ -235,6 +234,7 @@ export class CoverageContext {
 	}
 
 	setCoverage(coverage: Coverage) {
+		console.log('tried setting coverage');
 		if (!(coverage.indices instanceof SvelteMap)) coverage = makeIndicesReactive(coverage);
 		this.coverage = coverage;
 	}
@@ -286,17 +286,4 @@ function makeIndicesReactive(cov: Coverage) {
 		enumerable: true
 	});
 	return cov;
-}
-
-// Source - https://stackoverflow.com/a/1484514
-// Posted by Anatoliy, modified by community. See post 'Timeline' for change history
-// Retrieved 2026-08-20, License - CC BY-SA 3.0
-
-export function getRandomColor() {
-	const letters = '0123456789ABCDEF';
-	let color = '#';
-	for (let i = 0; i < 6; i++) {
-		color += letters[Math.floor(Math.random() * 16)];
-	}
-	return color;
 }

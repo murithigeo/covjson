@@ -5,10 +5,10 @@
 	import { defaultChartPadding, LineChart, type LineChartProps } from 'layerchart';
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import type { ChartDimension, DataViewProps } from '../types.js';
-	import Table from './table.svelte';
+	import Range from '#lib/plugin-ui/Range.svelte';
 	import Tooltip from './tooltip.svelte';
 	import { scaleOrdinal } from 'd3-scale';
-	import Parameter from '../Parameter.svelte';
+	import Parameter from '../parameter/Parameter.svelte';
 	import { getCovCtx } from './ctx.svelte.js';
 
 	const padding = 24;
@@ -49,7 +49,7 @@
 	let stats = $derived(ctx.stats.get(key));
 	let stringy = $derived(stats?.['data-type'] === 'string');
 
-	let color = $derived(ctx.colors.get(key)!);
+	let color = $derived(ctx.colors.get(key) || { default: 'black' });
 	let totalSize = $derived(stats?.totalSize);
 	let config = $derived(ctx.config);
 	let _key = $derived(getFlatKey(key));
@@ -130,13 +130,28 @@
 	});
 
 	let cache = $derived([...ctx.data.values()]);
+	let axisLabels = $derived.by(() => {
+		const entries = ctx.referencing?.csAxes
+			.entries()
+			.map(([k, v]) => [k, v.name.query()?.value ?? k]);
+		if (!entries) return undefined;
+		return Object.fromEntries(entries);
+	});
 </script>
 
 <Card.Root>
 	<Card.Content>
 		<Tabs.Root bind:value={view}>
 			<Tabs.Content value="table">
-				<Table data={cache} {key} {categoric} {totalSize} {stats} />
+				<Range
+					data={cache}
+					{key}
+					{categoric}
+					{totalSize}
+					resolver={(an, i) => ctx.resolve(an, i, false)}
+					labels={axisLabels}
+					axesSize={Object.fromEntries(ctx.axesSize.entries())}
+				/>
 			</Tabs.Content>
 			<Tabs.Content value="chart">
 				{#if !stringy}
@@ -148,7 +163,15 @@
 						</LineChart>
 					</Chart.Container>
 				{:else}
-					<Table data={cache} {key} {categoric} {totalSize} {stats} />
+					<Range
+						data={cache}
+						{key}
+						{categoric}
+						{totalSize}
+						resolver={(an, i) => ctx.resolve(an, i, false)}
+						labels={axisLabels}
+						axesSize={Object.fromEntries(ctx.axesSize.entries())}
+					/>
 				{/if}
 			</Tabs.Content>
 			{#if parameter}

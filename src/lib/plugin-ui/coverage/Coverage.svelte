@@ -17,7 +17,7 @@
 	import type { Domain } from 'coveragejson';
 	import { setCovCtx } from './ctx.svelte.js';
 	import { Coverage } from '../../core/index.js';
-	import JsonldContext from '../metadata/jsonld-context.svelte';
+	import JsonldContext from '../common/jsonld-context.svelte';
 	import Css from '../css.svelte';
 
 	let {
@@ -37,7 +37,7 @@
 		return '__' in cov ? cov : new Coverage(cov, cov.options);
 	});
 
-	const ctx = $derived(setCovCtx());
+	const ctx = setCovCtx();
 	$effect(() => ctx.setCoverage(coverage));
 	$effect(() => ctx.setConfig({ config, axisNames, coverage }));
 	$effect(() => ctx.setColors(colors));

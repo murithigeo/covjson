@@ -143,12 +143,7 @@ export interface CoverageProps<D extends Domain = Domain> {
 					 */
 					value: string;
 			  }
-		> & {
-			/**
-			 * Where the key is the axis name
-			 */
-			[x: string]: Record<'title' | 'unit', string>;
-		}
+		>
 	>;
 }
 

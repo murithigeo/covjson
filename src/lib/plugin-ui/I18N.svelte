@@ -1,14 +1,19 @@
+<svelte:options customElement="covjson-locale-table" />
+
 <script lang="ts">
 	import * as Table from '#lib/components/ui/table/index.js';
-	import type { I18N } from '#lib/core/index.js';
+	import { I18N } from '#lib/core/index.js';
 	import { cn } from 'cn';
+	import Css from './css.svelte';
 
-	type Props = Record<'data', Record<string, I18N>>;
+	type Props = Record<'data', Record<string, I18N | CoverageJSON.I18N>>;
 
-	let { data }: Props = $props();
+	let { data: d }: Props = $props();
+	let data = $derived(Object.entries(d).map(([k, v]) => [k, new I18N(v)] as const));
 	const cellStyle = 'border break-all whitespace-normal';
 </script>
 
+<Css host={$host()} />
 <Table.Root class="table-auto">
 	<Table.Header>
 		<Table.Row>
@@ -18,7 +23,7 @@
 		</Table.Row>
 	</Table.Header>
 	<Table.Body>
-		{#each Object.entries(data) as [field, i18n] (field)}
+		{#each data as [field, i18n] (field)}
 			{#each i18n as [lang, value], index (lang)}
 				<Table.Row>
 					{#if !index}

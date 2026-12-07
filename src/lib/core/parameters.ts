@@ -31,10 +31,14 @@ abstract class Metadata<T> implements Template {
 
 export class I18N extends Map<string, string> {
 	language = navigator.language;
-	constructor(value?: I18n | undefined | string | [string, string][]) {
+	constructor(value?: I18n | undefined | string | [string, string][] | I18N) {
 		if (!isUndefined(value)) {
 			if (typeof value === 'string') value = [['en', value]];
-			if (!Array.isArray(value)) value = Object.entries(value);
+
+			if (!Array.isArray(value)) {
+				if (value instanceof I18N) value = [...value.entries()];
+				else value = Object.entries(value);
+			}
 		}
 		super(value);
 	}
@@ -44,10 +48,7 @@ export class I18N extends Map<string, string> {
 		if (!this.has(key)) [key] = this.keys();
 		return { tag: key, value: this.get(key)! };
 	}
-	getTagOfValue(value: string | undefined): string {
-		if (!value) return 'und';
-		return this.entries().find((x) => x[1] === value)?.[0] || 'und';
-	}
+
 	/**
 	 * Return the primary tag of locale tag
 	 */
@@ -63,7 +64,7 @@ export class I18N extends Map<string, string> {
 		return name;
 	}
 	toJSON() {
-		return Object.fromEntries(this);
+		return Object.fromEntries(this.entries());
 	}
 }
 

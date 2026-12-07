@@ -138,7 +138,7 @@ export function bboxToPolygon(bbox: BBox) {
 	return { polygon: bboxPolygon(bbox as BBox).geometry, z };
 }
 
-export function getLdContext(doc: object): string | Record<string, unknown> {
+export function getLdContext(doc: object): string | Record<string, unknown> | undefined {
 	if ('@context' in doc && doc['@context']) return doc['@context'];
 	return NameSpaces.covjson;
 }

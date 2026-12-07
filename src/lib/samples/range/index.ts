@@ -1,24 +1,21 @@
-import hooks from './hooks_server.ts?raw';
-import vanilla from './vanilla.html?raw';
-import layout from './+layout.svelte?raw';
-import page from './+page.svelte?raw';
-import pure from './pure.ts?raw';
-import type { Samples } from '../index';
+import vanillacode from './vanilla.html?raw';
+import svelte from './+page.svelte?raw';
+import javascript from './javascript.ts?raw';
+import { jsts, sveltekit, type Samples, vanilla, hooks, layout, page } from '../index';
+import { useHook, useLayout } from '../reusables';
+
 export default {
-	JavaScript: {
-		code: pure,
+	[jsts]: {
+		code: javascript,
 		lang: 'ts'
 	},
-	'SvelteKit (+SSR)': {
-		'hooks.server.ts': {
-			code: hooks,
-			lang: 'ts'
-		},
-		'+layout.svelte': { code: layout, lang: 'svelte' },
-		'+page.svelte': { code: page, lang: 'html' }
+	[sveltekit]: {
+		[hooks]: useHook('range'),
+		[layout]: useLayout('range'),
+		[page]: { code: svelte, lang: 'svelte' }
 	},
-	'Vanilla JS': {
-		code: vanilla,
-		lang: 'ts'
+	[vanilla]: {
+		code: vanillacode,
+		lang: 'html'
 	}
 } satisfies Samples;
