@@ -1,55 +1,36 @@
-import {
-	hooks,
-	jsts,
-	layout,
-	sveltekit,
-	vanilla,
-	type Samples,
-	page,
-	vite,
-	type Sample
-} from '../index';
-import javascript from './javascript?raw';
-import svelte from './+page.svelte?raw';
+import { type Samples, type Sample, Labels } from '../index';
+import svelte from './component.svelte?raw';
 import chartConfig from './chart-config.md?raw';
-import { getStartLine, useVanilla, useHook, useLayout, useViteConfig } from '../reusables';
+import Coverage from './coverage.svelte';
+import { useVanilla, useHook, useLayout, useViteConfig, parseTsFile } from '../reusables';
 
 const html = await import('./vanilla.html?raw').then((code) => useVanilla(code));
-
-const [Loading, Querying] = javascript
-	.split('//!')
-	.map((c) => c.trimEnd().trimStart())
-	.map((code, i, arr): Sample => ({
-		code,
-		lang: 'ts',
-		startLine: getStartLine(i, arr),
-		file: 'src/lib/core/coverage.ts',
-		title: 'coverage'
-	}));
-
 export default {
-	[jsts]: {
-		Loading,
-		Querying
+	Example: {
+		[Labels.preview]: {
+			code: Coverage
+		}
 	},
-
-	[sveltekit]: {
+	[Labels.jsts]: await import('./javascript?raw').then((src) =>
+		parseTsFile(src.default, { file: './src/lib/core/coverage.ts', title: 'coverage' })
+	),
+	[Labels.sveltekit]: {
 		'Axes Config': {
 			code: chartConfig,
 			lang: 'md',
 			download: chartConfig,
 			title: 'config'
 		},
-		[vite]: useViteConfig(),
-		[hooks]: useHook('coverage'),
-		[layout]: useLayout('coverage'),
-		[page]: {
+		[Labels.component]: {
 			code: svelte,
 			lang: 'svelte',
 			download: svelte
-		}
+		},
+		[Labels.vite]: useViteConfig(),
+		[Labels.hooks]: useHook('coverage'),
+		[Labels.layout]: useLayout('coverage')
 	},
-	[vanilla]: {
+	[Labels.vanilla]: {
 		lang: 'html',
 		code: html,
 		title: 'coverage',

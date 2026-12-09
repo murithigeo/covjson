@@ -9,7 +9,8 @@ const notYetLoadedRanges = coverage._ranges;
 
 // Get the axes as a GeoJSON Feature Object containing only the spatial components of selected axes
 const feature = coverage.feature;
-//!
+
+//!Querying!//
 
 // The .getData allows you to get one row of data values
 // Pass a LngLat pair or use previously computed indices

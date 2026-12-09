@@ -5,10 +5,10 @@
 	import { defaultChartPadding, LineChart, type LineChartProps } from 'layerchart';
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import type { ChartDimension, DataViewProps } from '../types.js';
-	import Range from '#lib/plugin-ui/Range.svelte';
+	import Range from '#lib/plugin-ui/range.svelte';
 	import Tooltip from './tooltip.svelte';
 	import { scaleOrdinal } from 'd3-scale';
-	import Parameter from '../parameter/Parameter.svelte';
+	import Parameter from '../parameter/parameter.svelte';
 	import { getCovCtx } from './ctx.svelte.js';
 
 	const padding = 24;
@@ -176,7 +176,7 @@
 			</Tabs.Content>
 			{#if parameter}
 				<Tabs.Content value="parameter">
-					<Parameter {parameter} {stats} {color} showTitle={false} />
+					<Parameter data={parameter} {stats} {color} showTitle={false} {key} />
 				</Tabs.Content>
 			{/if}
 		</Tabs.Root>

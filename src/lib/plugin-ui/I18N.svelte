@@ -1,20 +1,20 @@
-<svelte:options customElement="covjson-locale-table" />
+<svelte:options customElement="covjson-i18n" />
 
 <script lang="ts">
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { I18N } from '#lib/core/index.js';
-	import { cn } from 'cn';
 	import Css from './css.svelte';
 
 	type Props = Record<'data', Record<string, I18N | CoverageJSON.I18N>>;
 
 	let { data: d }: Props = $props();
 	let data = $derived(Object.entries(d).map(([k, v]) => [k, new I18N(v)] as const));
-	const cellStyle = 'border break-all whitespace-normal';
 </script>
 
 <Css host={$host()} />
-<Table.Root class="table-auto">
+<Table.Root
+	class="table-auto [&_td]:break-all [&_td]:whitespace-normal [&_th]:capitalize [&_th,&_td]:border [&_tr>:first-child]:capitalize"
+>
 	<Table.Header>
 		<Table.Row>
 			<Table.Head>Field</Table.Head>
@@ -27,12 +27,10 @@
 			{#each i18n as [lang, value], index (lang)}
 				<Table.Row>
 					{#if !index}
-						<Table.Cell class={cn(cellStyle, 'whitespace-nowrap capitalize')} rowspan={i18n.size}
-							>{field}</Table.Cell
-						>
+						<Table.Cell rowspan={i18n.size}>{field}</Table.Cell>
 					{/if}
-					<Table.Cell class={cn(cellStyle, '')}>{i18n.getTagName(lang)}</Table.Cell>
-					<Table.Cell {lang} class={cn(cellStyle, '')}>{value}</Table.Cell>
+					<Table.Cell lang={navigator.language}>{i18n.getTagName(lang)}</Table.Cell>
+					<Table.Cell {lang}>{value}</Table.Cell>
 				</Table.Row>
 			{/each}
 		{/each}

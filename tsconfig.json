@@ -3,6 +3,6 @@
 	"include": ["src", "test", "*"],
 	"exclude": ["src/service-worker"],
 	"compilerOptions": {
-		"types": ["$app/types", "node"]
+		"types": ["$app/types", "node", "vite-plugin-json5"]
 	}
 }

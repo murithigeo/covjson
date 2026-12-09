@@ -1,4 +1,11 @@
-import type { TileSet, ValuesNdArray, TiledNdArray, NdArray } from 'coveragejson';
+import type {
+	TileSet,
+	ValuesNdArray,
+	TiledNdArray,
+	NdArray,
+	StringNdArray,
+	NumberNdArray
+} from 'coveragejson';
 import ndarray, { type NdArray as NdArr } from 'ndarray';
 import { parseTemplate } from 'url-template';
 import { load } from './load.ts';
@@ -6,6 +13,7 @@ import { assign } from 'ndarray-ops';
 import { cartesianProduct } from './utils.ts';
 import { TilesetNotFound } from './error.ts';
 import type { DataValue, QueryOptions, RangeIndices, RangeOptions, Template } from './types.ts';
+import { isNull } from './domain';
 
 export class Range<T extends DataValue = DataValue> implements Template {
 	'@context': string | Record<string, unknown>;
@@ -182,6 +190,21 @@ export class Range<T extends DataValue = DataValue> implements Template {
 			value = this._ndarr.get(...indices);
 		}
 		return value;
+	}
+	async loadEverything(): Promise<void> {
+		const tileset = this.tileSets?.find((ts) => ts.tileShape.every((v) => isNull(v)));
+		const ts = (tileset: TileSet) => ({
+			tileShape: tileset.tileShape,
+			tile: Array(tileset.tileShape.length).fill(0)
+		});
+		if (tileset) {
+			const v_1 = await load<StringNdArray | NumberNdArray>(tileset.urlTemplate);
+			const { tileShape, tile } = ts(tileset!);
+			this._appendRange(tileShape, tile, v_1);
+		}
+		const indices = this.shape.map((d) => [...Array(d).keys()]);
+		const prod = cartesianProduct(...indices);
+		await Promise.all(prod.map((idx) => this.get(idx)));
 	}
 }
 

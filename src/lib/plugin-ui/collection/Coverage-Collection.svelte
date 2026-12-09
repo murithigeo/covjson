@@ -4,9 +4,9 @@
 	import type { CoverageProps } from '../types';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as Accordion from '#lib/components/ui/accordion/index.ts';
-	import Parameter from '../parameter/Parameter.svelte';
-	import ParameterGroup from '../ParameterGroup.svelte';
-	import { Coverage } from '../coverage/index';
+	import Parameter from '../parameter/parameter.svelte';
+	import ParameterGroup from '../parameter-group.svelte';
+	import Coverage from '../coverage/coverage.svelte';
 	import { setCollectionCtx } from './ctx.svelte';
 
 	interface Props extends Pick<CoverageProps, 'axisNames' | 'colors' | 'selected'> {

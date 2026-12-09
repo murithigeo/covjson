@@ -80,18 +80,23 @@
 		if (!Array.isArray(value)) value = Object.values(value);
 		return JSON.stringify(value, null, 2);
 	};
-	// Load everything if it is a direct range
-	async function loadEverything(range: Range): Promise<DataRow[]> {
-		range.options.eagerLoad = true;
-		const arrs = axesSize.map(([, max]) => [...Array(max).keys()]);
-		const indices = cartesianProduct(...arrs).map((idx) =>
-			Object.fromEntries(idx.map((val, i) => [axesSize[i][0], val] as const))
-		);
-		return await Promise.all(indices.map(async (idx) => ({ ...idx, [key]: await range.get(idx) })));
-	}
+
 	$effect(() => {
 		if (!range) return;
-		loadEverything(range).then((rows) => (cache = rows));
+		range
+			.loadEverything()
+			.then(() => {
+				const idx = cartesianProduct(...range.shape.map((d) => Array(d).keys().toArray()));
+				const indices = idx.map((idx) =>
+					Object.fromEntries(idx.map((v, i) => [range.axisNames[i], v] as const))
+				);
+				const rows = indices.map(async (idx): Promise<DataRow> => ({
+					...idx,
+					[key]: await range.get(idx)
+				}));
+				return Promise.all(rows);
+			})
+			.then((rows) => (cache = rows));
 	});
 </script>
 

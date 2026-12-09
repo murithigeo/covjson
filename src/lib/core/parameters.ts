@@ -9,7 +9,7 @@ import type {
 } from 'coveragejson';
 import { isNull, isUndefined } from './domain/utils.ts';
 import type { EdrParameterProperties, Template } from './types.ts';
-import { getLdContext } from './utils';
+import { getLdContext } from './utils.ts';
 
 abstract class Metadata<T> implements Template {
 	_properties: Record<string, unknown>;
@@ -33,7 +33,7 @@ export class I18N extends Map<string, string> {
 	language = navigator.language;
 	constructor(value?: I18n | undefined | string | [string, string][] | I18N) {
 		if (!isUndefined(value)) {
-			if (typeof value === 'string') value = [['en', value]];
+			if (typeof value === 'string') value = [['und', value]];
 
 			if (!Array.isArray(value)) {
 				if (value instanceof I18N) value = [...value.entries()];
@@ -58,9 +58,10 @@ export class I18N extends Map<string, string> {
 	/**
 	 * Get language of tag
 	 */
-	getTagName(tag: string) {
+	getTagName(tag: string): string {
+		if (tag === 'und') return 'Undetermined';
 		const name = new Intl.DisplayNames(this.language, { type: 'language' }).of(tag);
-		if (name === 'root') return 'Undetermined';
+		if (!name || name === 'root') return this.getTagName('und');
 		return name;
 	}
 	toJSON() {
@@ -95,7 +96,7 @@ export class Parameter extends Metadata<PR & EdrParameterProperties> {
 		this.label = new I18N(label);
 		this.description = new I18N(description);
 		this.id = id;
-		this.key = ('key' in properties ? properties.key : key) ?? '';
+		this.key = ('key' in properties ? properties.key : key) ?? this.id ?? '';
 		if (unit) this.unit = new Unit(unit);
 		if (categoryEncoding) this.categoryEncoding = new CategoryEncoding(categoryEncoding);
 		this.observedProperty = new ObservedProperty(observedProperty, this.categoryEncoding);

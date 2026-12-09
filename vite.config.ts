@@ -5,13 +5,15 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import adapter from '@sveltejs/adapter-vercel';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
-import { mdsvex } from 'mdsvex';
+import json5Plugin from 'vite-plugin-json5';
+
 const file = fileURLToPath(new URL('package.json', import.meta.url));
 const json = readFileSync(file, 'utf8');
 const pkg = JSON.parse(json);
 
 export default defineConfig({
 	plugins: [
+		json5Plugin(),
 		tailwindcss(),
 		sveltekit({
 			compilerOptions: {

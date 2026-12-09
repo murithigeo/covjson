@@ -47,59 +47,59 @@
 			"default": "./dist/plugin-maplibre/index.js"
 		},
 		"./plugin-ui/coverage": {
-			"types": "./dist/plugin-ui/client/Coverage.d.ts",
-			"default": "./dist/plugin-ui/client/Coverage.js"
+			"types": "./dist/plugin-ui/client/coverage.d.ts",
+			"default": "./dist/plugin-ui/client/coverage.js"
 		},
 		"./plugin-ui/coverage/svelte": {
-			"types": "./dist/plugin-ui/client/Coverage.svelte-types.d.ts"
+			"types": "./dist/plugin-ui/client/coverage.svelte-types.d.ts"
 		},
 		"./plugin-ui/coverage/ssr": {
-			"types": "./dist/plugin-ui/ssr/Coverage-ssr.d.ts",
-			"default": "./dist/plugin-ui/ssr/Coverage-ssr.js"
+			"types": "./dist/plugin-ui/ssr/coverage.d.ts",
+			"default": "./dist/plugin-ui/ssr/coverage.js"
 		},
 		"./plugin-ui/parameter": {
-			"types": "./dist/plugin-ui/client/Parameter.d.ts",
-			"default": "./dist/plugin-ui/client/Parameter.js"
+			"types": "./dist/plugin-ui/client/parameter.d.ts",
+			"default": "./dist/plugin-ui/client/parameter.js"
 		},
 		"./plugin-ui/parameter/ssr": {
-			"types": "./dist/plugin-ui/ssr/Parameter-ssr.d.ts",
-			"default": "./dist/plugin-ui/ssr/Parameter-ssr.js"
+			"types": "./dist/plugin-ui/ssr/parameter.d.ts",
+			"default": "./dist/plugin-ui/ssr/parameter-ssr.js"
 		},
 		"./plugin-ui/parameter/svelte": {
-			"types": "./dist/plugin-ui/client/Parameter.svelte-types.d.ts"
+			"types": "./dist/plugin-ui/client/parameter.svelte-types.d.ts"
 		},
 		"./plugin-ui/parameter-group": {
-			"types": "./dist/plugin-ui/client/ParameterGroup.d.ts",
-			"default": "./dist/plugin-ui/client/ParameterGroup.js"
+			"types": "./dist/plugin-ui/client/parameter-group.d.ts",
+			"default": "./dist/plugin-ui/client/parameter-group.js"
 		},
 		"./plugin-ui/parameter-group/ssr": {
-			"types": "./dist/plugin-ui/ssr/ParameterGroup-ssr.d.ts",
-			"default": "./dist/plugin-ui/ssr/ParameterGroup-ssr.js"
+			"types": "./dist/plugin-ui/ssr/parameter-group.d.ts",
+			"default": "./dist/plugin-ui/ssr/parameter-group.js"
 		},
 		"./plugin-ui/parameter-group/svelte": {
-			"types": "./dist/plugin-ui/client/ParameterGroup.svelte-types.d.ts"
+			"types": "./dist/plugin-ui/client/parameter-group.svelte-types.d.ts"
 		},
 		"./plugin-ui/range": {
-			"types": "./dist/plugin-ui/client/Range.d.ts",
-			"default": "./dist/plugin-ui/client/Range.js"
+			"types": "./dist/plugin-ui/client/range.d.ts",
+			"default": "./dist/plugin-ui/client/range.js"
 		},
 		"./plugin-ui/range/svelte": {
-			"types": "./dist/plugin-ui/client/Range.svelte-types.d.ts"
+			"types": "./dist/plugin-ui/client/range.svelte-types.d.ts"
 		},
 		"./plugin-ui/range/ssr": {
-			"types": "./dist/plugin-ui/ssr/Range.d.ts",
-			"default": "./dist/plugin-ui/ssr/Range.js"
+			"types": "./dist/plugin-ui/ssr/range.d.ts",
+			"default": "./dist/plugin-ui/ssr/range.js"
 		},
 		"./plugin-ui/i18n": {
-			"default": "./dist/plugin-ui/client/I18N.js",
-			"types": "./dist/plugin-ui/client/I18N.d.ts"
+			"default": "./dist/plugin-ui/client/i18n.js",
+			"types": "./dist/plugin-ui/client/i18n.d.ts"
 		},
 		"./plugin-ui/i18n/svelte": {
-			"types": "./dist/plugin-ui/client/I18N.svelte-types.d.ts"
+			"types": "./dist/plugin-ui/client/i18n.svelte-types.d.ts"
 		},
 		"./plugin-ui/i18n/ssr": {
-			"default": "./dist/plugin-ui/ssr/I18N.js",
-			"types": "./dist/plugin-ui/ssr/I18N.d.ts"
+			"default": "./dist/plugin-ui/ssr/i18n.js",
+			"types": "./dist/plugin-ui/ssr/i18n.d.ts"
 		}
 	},
 	"devDependencies": {
@@ -150,6 +150,7 @@
 		"netcdfjs": "^4.0.0",
 		"playwright": "^1.62.1",
 		"point-in-polygon-hao": "^1.2.4",
+		"postcss-import": "^16.2.0",
 		"postcss-url": "^10.1.4",
 		"prettier": "^3.9.6",
 		"prettier-plugin-svelte": "^3.5.1",
@@ -170,6 +171,7 @@
 		"typescript-eslint": "^8.68.0",
 		"url-template": "^3.1.1",
 		"vite": "^8.4.1",
+		"vite-plugin-json5": "^1.5.0",
 		"vitest": "^5.1.1",
 		"vitest-browser-svelte": "^3.1.0"
 	},

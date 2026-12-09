@@ -1,0 +1,20 @@
+{
+	type: 'TiledNdArray',
+	dataType: 'integer',
+	axisNames: ['t', 'y', 'x'],
+	shape: [2, 5, 10],
+	tileSets: [
+		{
+			tileShape: [null, 2, 3],
+			urlTemplate: '/playground/coverages/grid-tiled/a/{y}-{x}.covjson'
+		},
+		{
+			tileShape: [1, null, null],
+			urlTemplate: '/playground/coverages/grid-tiled/b/{t}.covjson'
+		},
+		{
+			tileShape: [null, null, null],
+			urlTemplate: '/playground/coverages/grid-tiled/c/all.covjson'
+		}
+	]
+}

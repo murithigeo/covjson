@@ -1,20 +1,27 @@
-import { hooks, jsts, layout, page, sveltekit, vite, type Samples } from '../index';
-import { useHook, useLayout, useViteConfig } from '../reusables';
+import { Labels, type Samples } from '../index';
+import { parseTsFile, useHook, useLayout, useViteConfig } from '../reusables';
 import js from './javascript?raw';
-import svelte from './+page.svelte?raw';
+import svelte from './page.svelte?raw';
+import json from './i18n.json5?raw';
+import Render from './i18n.svelte';
 
 export default {
-	[jsts]: {
-		code: js,
-		file: 'src/lib/core/parameter.ts',
-		lang: 'ts',
-		title: 'i18n',
-		download: js
+	[Labels.preview]: {
+		code: Render
 	},
-	[sveltekit]: {
-		[vite]: useViteConfig(),
-		[hooks]: useHook('i18n'),
-		[layout]: useLayout('i18n'),
-		[page]: { code: svelte, lang: 'svelte', download: svelte }
+	[Labels.data]: {
+		code: json,
+		download: json,
+		lang: 'json5',
+		title: 'example'
+	},
+	[Labels.jsts]: await import('./javascript?raw').then((src) =>
+		parseTsFile(src.default, { file: './src/lib/core/parameter.ts', title: 'i18n' })
+	),
+	[Labels.sveltekit]: {
+		[Labels.component]: { code: svelte, lang: 'svelte', download: svelte },
+		[Labels.vite]: useViteConfig(),
+		[Labels.hooks]: useHook('i18n'),
+		[Labels.layout]: useLayout('i18n')
 	}
 } satisfies Samples;

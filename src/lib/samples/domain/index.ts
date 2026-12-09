@@ -1,21 +1,9 @@
-import { jsts, type Sample, type Samples } from '../index';
-import { getStartLine } from '../reusables';
+import { Labels, type Sample, type Samples } from '../index';
+import { getStartLine, parseTsFile } from '../reusables';
 import javascript from './javascript?raw';
 
-const [Loading, Subsetting] = javascript
-	.split('//!')
-	.map((c) => c.trimStart().trimEnd())
-	.map((code, i, str): Sample => ({
-		lang: 'ts',
-		file: 'src/lib/core/domain/index.ts',
-		title: 'domain',
-		code,
-		startLine: getStartLine(i, str)
-	}));
-
 export default {
-	[jsts]: {
-		Loading,
-		Subsetting
-	}
+	[Labels.jsts]: await import('./javascript?raw').then((src) =>
+		parseTsFile(src.default, { title: 'domain', file: './src/lib/core/domain/index.ts' })
+	)
 } satisfies Samples;

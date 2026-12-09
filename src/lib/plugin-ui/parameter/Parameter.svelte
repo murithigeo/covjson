@@ -15,24 +15,21 @@
 	import type { RangeStatistics, ParameterColor } from '../types';
 	import Css from '../css.svelte';
 
-	let {
-		parameter: param,
-		stats,
-		color,
-		showTitle = true
-	}: {
-		parameter: Parameter | ReturnType<Parameter['toJSON']>;
+	interface Props {
+		data: Parameter | ReturnType<Parameter['toJSON']>;
 		stats?: RangeStatistics;
 		color?: ParameterColor;
 		showTitle?: boolean;
-	} = $props();
-	let parameter = $derived('__' in param ? param : new Parameter(param, param.key));
+		key?: string;
+	}
+	let { data, stats, color, showTitle = true, key }: Props = $props();
+	let parameter = $derived('__' in data ? data : new Parameter(data, data.key || key));
 	let dataType = $derived(parameter._properties['data-type'] ?? stats?.['data-type']);
 	const variant: BadgeVariant = 'outline';
 </script>
 
 <Css host={$host()} />
-<Card.Root id="parameter-{parameter.key}">
+<Card.Root id="parameter-{parameter.key ?? key}" class="w-full">
 	<Card.Header>
 		<Card.Title class="flex flex-row space-x-2">
 			{#if showTitle}

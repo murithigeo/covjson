@@ -2,7 +2,7 @@
 	import * as Item from '#lib/components/ui/item/index.js';
 	import type { ObservedProperty } from '#lib/core/index.js';
 	import type { ClassValue } from 'clsx';
-	import LocaleTable from '../i18n.svelte';
+	import I18N from '../i18n.svelte';
 	import { cn } from 'cn';
 
 	interface Props {
@@ -27,5 +27,5 @@
 			</Item.Content>
 		</Item.Root>
 	{/if}
-	<LocaleTable data={{ label, description }} />
+	<I18N data={{ label, description }} />
 </div>

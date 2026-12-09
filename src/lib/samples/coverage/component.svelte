@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { coverage } from './loading';
+	import coverage from './coverage.json5';
 
 	let indices = $state<Map<string, number>>();
 </script>

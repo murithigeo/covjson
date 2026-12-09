@@ -3,10 +3,10 @@
 	import { useHighlightedCode } from '#lib/hooks/use-highlighted-code.svelte.ts';
 	import { Button } from '../components/ui/button';
 	import type { WithRequiredProperty } from '../core';
-	import type { Sample } from '../samples';
+	import type { CodeSample } from '../samples';
 	import { DownloadIcon, TextWrapIcon } from '@lucide/svelte';
 
-	interface Props extends WithRequiredProperty<Sample, 'title'> {
+	interface Props extends WithRequiredProperty<CodeSample, 'title'> {
 		expanded?: boolean;
 	}
 	let { code, lang, file, startLine, title, expanded, download: content }: Props = $props();
@@ -56,13 +56,13 @@
 		{wrap}
 		lineNumbers
 		{startLine}
-		class={expanded ? '' : 'max-h-64 scroll-fade-y overflow-y-hidden'}
+		// class={expanded ? '' : 'max-h-64 scroll-fade-y overflow-y-hidden'}
 	>
 		{#each lines.current as line, index (index)}
 			<CodeBlock.Line code={line} />
 		{/each}
 	</CodeBlock.Content>
-	<CodeBlock.Footer class="justify-center">
+	<!-- <CodeBlock.Footer class="justify-center">
 		<Button
 			variant="ghost"
 			size="xs"
@@ -72,5 +72,5 @@
 		>
 			{expanded ? 'Show less' : 'Show more'}
 		</Button>
-	</CodeBlock.Footer>
+	</CodeBlock.Footer> -->
 </CodeBlock.Root>

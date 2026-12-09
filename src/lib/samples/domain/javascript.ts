@@ -6,10 +6,21 @@ const domain = await load<Grid>('/playground/coverages/grid-domain.covjson').the
 	getDomain(d)
 );
 
-//!
+//!Cloning!//
+/**
+ * Often times, you may want a 'readonly' copy of the domain so you can carry out destructive operations on the domain
+ * This method instantiates a new Domain class so you can reproject/subset without the unease of losing your data
+ */
+const clone = await domain.clone().reproject({ crs: { id: 'EPSG:32737' } });
 
-// Subsetting allows you to get a slice of a much larger CoverageJSON document
-const subsettedDomain = domain.subset([33, -4, 42, 5]); // You can pass a Bounding Box or pass
+//!Subsetting!//
+
+/**
+ * Subsetting allows you to get a slice of a much larger domain
+ * You can pass which axis indices you want to keep or use a Bounding Box
+ * @returns {undefined} If a integral value of the domain fails to pass the condition
+ */
+const subsettedDomain = domain.subset([33, -4, 42, 5]);
 
 // Check if the subsetted Domain is undefined because if some axis indices do not meet the criteria, the result is undefined
 if (subsettedDomain) {

@@ -3,7 +3,6 @@
 	import type { Category } from '#lib/core/parameters.js';
 	import Color from '../common/colour-swatch.svelte';
 	import type { Frequencies, ParameterColor } from '../types.js';
-	import { cn } from '#lib/utils.js';
 
 	interface Props {
 		data: Category[];
@@ -15,11 +14,11 @@
 	}
 	let { data: categories, color, frequencies }: Props = $props();
 	let showcolor = $derived(color && Object.keys(color).length > 1);
-	const cellStyle = 'border break-all whitespace-normal';
+	// const cellStyle = 'border break-all whitespace-normal';
 </script>
 
-<Table.Root class="table-auto">
-	<Table.Caption>List of Categories and their Localization Values</Table.Caption>
+<Table.Root class="table-auto [&_td]:break-all [&_td]:whitespace-normal [&_td,&_th]:border">
+	<Table.Caption>Category Internationalization</Table.Caption>
 	<Table.Header>
 		<Table.Row>
 			{#if showcolor}
@@ -42,32 +41,30 @@
 					<Table.Row>
 						{#if i === 0}
 							{#if showcolor}
-								<Table.Cell {rowspan} class={cn(cellStyle, 'rounded-full')}
+								<Table.Cell {rowspan} class="rounded-full"
 									><Color color={color?.[id] ?? color?.default} /></Table.Cell
 								>
 							{/if}
-							<Table.Cell {rowspan} class={cn(cellStyle, '')}>{id}</Table.Cell>
+							<Table.Cell {rowspan}>{id}</Table.Cell>
 							{#if frequencies}
-								<Table.Cell {rowspan} class={cn(cellStyle)}>{frequencies?.get(id) || 0}</Table.Cell>
+								<Table.Cell {rowspan}>{frequencies?.[id] ?? 0}</Table.Cell>
 							{/if}
-							<Table.Cell rowspan={label.size} class={cn(cellStyle, 'whitespace-nowrap')}
-								>Label</Table.Cell
-							>
+							<Table.Cell rowspan={label.size} class="whitespace-nowrap">Label</Table.Cell>
 						{/if}
-						<Table.Cell class={cn(cellStyle, '')}>{label.getTagName(lang)}</Table.Cell>
-						<Table.Cell class={cn(cellStyle, '')} {lang}>{value}</Table.Cell>
+						<Table.Cell>{label.getTagName(lang)}</Table.Cell>
+						<Table.Cell {lang}>{value}</Table.Cell>
 					</Table.Row>
 				{/each}
 
 				{#each description as [lang, value], i (lang)}
 					<Table.Row>
 						{#if i === 0}
-							<Table.Cell rowspan={description.size} class={cn(cellStyle, 'whitespace-normal')}
+							<Table.Cell rowspan={description.size} class="whitespace-normal"
 								>Description</Table.Cell
 							>
 						{/if}
-						<Table.Cell class={cn(cellStyle, '')}>{description.getTagName(lang)}</Table.Cell>
-						<Table.Cell class={cn(cellStyle, '')} {lang}>{value}</Table.Cell>
+						<Table.Cell>{description.getTagName(lang)}</Table.Cell>
+						<Table.Cell {lang}>{value}</Table.Cell>
 					</Table.Row>
 				{/each}
 			{/each}

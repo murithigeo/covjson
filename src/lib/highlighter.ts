@@ -21,7 +21,8 @@ const languages = {
 	svelte: () => import('shiki/langs/svelte.mjs'),
 	tsx: () => import('shiki/langs/tsx.mjs'),
 	typescript: () => import('shiki/langs/typescript.mjs'),
-	yaml: () => import('shiki/langs/yaml.mjs')
+	yaml: () => import('shiki/langs/yaml.mjs'),
+	json5: () => import('shiki/langs/json5.mjs')
 };
 
 const aliases: Record<string, keyof typeof languages> = {

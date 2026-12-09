@@ -9,7 +9,7 @@
 	const { children } = $props();
 </script>
 
-<div class="mx-auto flex h-screen w-full flex-col content-center gap-1 p-2">
+<div class="mx-auto flex h-screen w-full flex-col content-center items-center gap-1 p-2">
 	<ModeWatcher />
 	<Button onclick={toggleMode} variant="outline" size="icon">
 		<SunIcon

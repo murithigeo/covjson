@@ -1,31 +1,10 @@
 import { Range } from '@murithigeo/covjson/core';
+import data from './range.json5';
 
-export const range = new Range(
-	{
-		type: 'TiledNdArray',
-		dataType: 'integer',
-		axisNames: ['t', 'y', 'x'],
-		shape: [2, 5, 10],
-		tileSets: [
-			{
-				tileShape: [null, 2, 3],
-				urlTemplate: '/playground/coverages/grid-tiled/a/{y}-{x}.covjson'
-			},
-			{
-				tileShape: [1, null, null],
-				urlTemplate: '/playground/coverages/grid-tiled/b/{t}.covjson'
-			},
-			{
-				tileShape: [null, null, null],
-				urlTemplate: '/playground/coverages/grid-tiled/c/all.covjson'
-			}
-		]
-	},
-	{
-		// Supposing a query hits 0,0,1, then all ranges in that tileSet are retrieved
-		eagerLoad: true
-	}
-);
+export const range = new Range(data, {
+	// Supposing a query hits 0,0,1, then all ranges in that tileSet are retrieved
+	eagerLoad: true
+});
 
 // Each pair of indices should be in the range  0<=x>=(range.shape[i]-1)
 // If a pair is expected by the get function and is not available, then it is initialized as 0

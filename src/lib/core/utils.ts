@@ -1,7 +1,7 @@
 import type { BBox } from 'geojson';
 import type { Indices } from './types.ts';
 import bboxPolygon from '@turf/bbox-polygon';
-import { NameSpaces } from './constants';
+import { NameSpaces } from './constants.ts';
 
 /**
  * @see https://github.com/Reading-eScience-Centre/covutils/blob/master/src/array.ts

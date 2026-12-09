@@ -16,7 +16,7 @@ import { Referencing } from '../referencing.ts';
 import { axisOptionsToList, bboxToPolygon, indexOfNearest } from '../utils.ts';
 import type { Indices, Reference } from '../types';
 import type { BBox } from 'geojson';
-import { isUndefined } from './utils';
+import { isUndefined } from './utils.ts';
 
 export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	type: D['type'];

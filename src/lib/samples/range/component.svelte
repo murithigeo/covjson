@@ -1,15 +1,18 @@
 <script lang="ts">
+	import data from './range.json5';
+	import domainobject from '../domain/domain.json5';
+	import { getDomain } from '@murithigeo/covjson/core';
+	import type { Grid } from 'coveragejson';
+	const domain = getDomain<Grid>(domainobject);
 	/**
 	 * Nothing fancy, just renders a table
 	 * For usage as an embedded component see src/lib/plugin-ui/coverage/data-view.svelte
 	 */
-
-	import { range } from './javascript';
 </script>
 
 <covjson-range
 	// Passing a Range will load every single axis combination asynchronously
-	data={range}
+	{data}
 	// The key of the range in a Ranges object
 	key="FOO"
 	// The sizes of axes for the data
@@ -20,6 +23,6 @@
 	// Indicates that each data row may have an additional property `{key}:cat` which contains the values actual class
 	categoric={false}
 	// Get the actual value of the index
-	resolver={(axisName, index) => {}}
+	resolver={(axisName, index) => domain.resolveAxisIndex(axisName, index)}
 >
 </covjson-range>

@@ -1,24 +1,31 @@
-import { VERSION } from 'svelte/compiler';
+import type { Component } from 'svelte';
 import type { WithRequiredProperty } from '../core';
 
-export const jsts = 'JavaScript/TypeScript';
-export const vanilla = 'Vanilla JS';
-export const sveltekit = 'SvelteKit (+SSR)';
-export const hooks = '+hooks.server.ts';
-export const layout = '+layout.svelte';
-export const page = 'my-component';
-export const vite = 'vite.config.ts';
-
-export interface Sample {
+export const Labels = {
+	jsts: 'JavaScript/TypeScript',
+	vanilla: 'Vanilla JS',
+	sveltekit: 'SvelteKit (+SSR)',
+	hooks: 'hooks.server.ts',
+	layout: '+layout.svelte',
+	component: 'my-component',
+	preview: 'Preview',
+	data: 'Data',
+	vite: 'vite.config.ts'
+} as const;
+export interface CodeSample {
 	code: string; // The code itself // Or the SvelteComponent to render directly
-	lang: 'ts' | 'html' | 'svelte' | 'md';
+	lang: 'ts' | 'html' | 'svelte' | 'md' | 'json5';
 	file?: string;
 	startLine?: number;
 	download?: string;
 	title?: string;
 }
 
-export type Samples = Record<
-	string,
-	WithRequiredProperty<Sample, 'title' | 'download'> | Record<string, Sample>
->;
+export type Sample = CodeSample | ComponentSample;
+export type Samples = Record<string, TopLevelCodeSample | ComponentSample | Record<string, Sample>>;
+
+interface ComponentSample {
+	code: Component;
+}
+
+export type TopLevelCodeSample = WithRequiredProperty<CodeSample, 'download' | 'title'>;

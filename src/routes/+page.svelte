@@ -15,13 +15,19 @@
 	import { Streamdown } from 'svelte-streamdown';
 	import type { Sample } from '../lib/samples';
 	import MarkdownToCode from '#lib/site/MarkdownToCode.svelte';
+	import CoverageCollection from '#lib/plugin-ui/collection/coverage-collection.svelte';
+	import Maplibre from '#lib/site/maplibre/instance.svelte';
+	import Source from '#lib/site/maplibre/source.svelte';
 
 	const variant = 'secondary';
-	const cardClass = 'max-w-sm w-full';
+	let view = $state<'collection' | 'coverages'>('collection');
 </script>
 
-<div class="mx-auto grid max-w-3xl grid-cols-1 gap-2 space-y-2 md:grid-cols-2">
-	<Card.Root id="domain" class={cardClass}>
+<div
+	class="mx-auto grid grid-cols-1 gap-2 space-y-2 p-3 md:grid-cols-3 [&_a]:font-medium [&_a]:underline [&_data-slot=card]:max-w-sm"
+>
+	<div class="col-span-3 h-[1/2] w-full" id="playground"></div>
+	<Card.Root id="domain">
 		<Card.Header>
 			<Card.Title>Domain</Card.Title>
 			<Card.Description
@@ -36,16 +42,19 @@
 			{@render Code({ samples: domainSamples })}
 		</Card.Content>
 	</Card.Root>
-	<Card.Root id="range" class={cardClass}>
+	<Card.Root id="range">
 		<Card.Header>
 			<Card.Title>Range</Card.Title>
 			<Card.Description>
-				Implements the: &nbsp; <br />&emsp; <strong>NdArray</strong>, a multidimensional (>= 0D)
-				array with named axes, encoded as a flat, one-dimensional JSON array in row-major order.
-				<br />&emsp;<strong>TiledNdArray</strong>, a multidimensional (>= 1D) array with named axes
-				that is split up into sets of linked NdArray documents. Each tileset typically covers a
-				specific data access scenario, for example, loading a single time slice of a grid vs.
-				loading a time series of a spatial subset of a grid.
+				Implements the <a
+					href="https://docs.ogc.org/cs/21-069r2/21-069r2.html#_0c82b6df-30f7-4d54-b90f-a0f98e75deed"
+					class="font-medium">NdArray</a
+				>
+				and the
+				<a
+					href="https://docs.ogc.org/cs/21-069r2/21-069r2.html#_57f9bc0e-3cd5-4c33-a213-4fbd9b3bfaf9"
+					>TiledNdArray</a
+				> containing linked NdArray documents as a single unified interface
 			</Card.Description>
 			<Card.Action>
 				<Badge {variant}>CoverageJSON</Badge>
@@ -55,7 +64,7 @@
 			{@render Code({ samples: rangesamples })}
 		</Card.Content>
 	</Card.Root>
-	<Card.Root id="coverage-collection" class={cardClass}>
+	<Card.Root id="coverage-collection">
 		<Card.Header>
 			<Card.Title>Coverage Collection</Card.Title>
 			<Card.Description
@@ -70,13 +79,12 @@
 		</Card.Content>
 	</Card.Root>
 
-	<Card.Root id="coverage" class={cardClass}>
+	<Card.Root id="coverage">
 		<Card.Header>
 			<Card.Title>Coverage</Card.Title>
 			<Card.Description
 				>Combines the <a href="#domain">Domain</a>, <a href="#parameter">Parameter</a>,
-				<a href="#range">Range</a> CoverageJSON Documents into a structure capable of describing environmental
-				values
+				<a href="#range">Range</a> documents to describe environmental values
 			</Card.Description>
 			<Card.Action>
 				<Badge {variant}>CoverageJSON</Badge>
@@ -87,12 +95,13 @@
 			{@render Code({ samples: coverageSamples })}
 		</Card.Content>
 	</Card.Root>
-	<Card.Root id="i18n" class={cardClass}>
+	<Card.Root id="i18n">
 		<Card.Header>
 			<Card.Title>I18N</Card.Title>
 			<Card.Description
-				>An i18n object represents a string in multiple languages where each key is a language tag
-				as defined in BCP 47, and the value is the string in that language.
+				>Represents a string in multiple languages where each key is a language tag as defined in
+				<a href="http://tools.ietf.org/html/bcp47">BCP 47</a>, and the value is the string in that
+				language.
 			</Card.Description>
 			<Card.Action>
 				<Badge {variant}>Internationalization</Badge>
@@ -102,12 +111,12 @@
 			{@render Code({ samples: i18nSamples })}
 		</Card.Content>
 	</Card.Root>
-	<Card.Root id="parameter" class={cardClass}>
+	<Card.Root id="parameter">
 		<Card.Header>
 			<Card.Title>Parameter</Card.Title>
 			<Card.Description
 				>Parameter objects represent metadata about the values of the coverage in terms of the
-				observed property (like water temperature), the units, and others.</Card.Description
+				observed property (like water temperature), the units, and categorical classes.</Card.Description
 			>
 			<Card.Action>
 				<Badge {variant}>Metadata</Badge>
@@ -118,7 +127,7 @@
 		</Card.Content>
 	</Card.Root>
 
-	<Card.Root id="parameter-group" class={cardClass}>
+	<Card.Root id="parameter-group">
 		<Card.Header>
 			<Card.Title>Parameter Group</Card.Title>
 			<Card.Description
@@ -136,7 +145,9 @@
 	<Card.Root id="integrations">
 		<Card.Header>
 			<Card.Title>Integrations</Card.Title>
-			<Card.Description>How to use this library with other libraries</Card.Description>
+			<Card.Description
+				>Being spatio-temporal, linking these two aspects is the key to effective use of this format</Card.Description
+			>
 			<Card.Action>
 				<Badge {variant}>Integrations</Badge>
 			</Card.Action>
@@ -154,7 +165,6 @@
 			</Card.Action>
 		</Card.Header>
 		<Card.Content>
-			<p>Tomorrow comes.</p>
 			<p class="font-medium">
 				The following projects use the foundations set in the following projects:
 			</p>
@@ -180,39 +190,43 @@
 </div>
 
 {#snippet Code({ samples }: { samples: Samples })}
-	{@const cclass =
-		'flex w-full max-w-full min-w-0 scrollbar-thin justify-start gap-2 overflow-x-auto overflow-y-hidden'}
-	<Tabs.Root value={Object.keys(samples)[0]} class="w-full">
-		<Tabs.List variant="line" class={cclass}>
-			{#each Object.keys(samples) as value (value)}
-				<Tabs.Trigger {value}>{value}</Tabs.Trigger>
-			{/each}
-		</Tabs.List>
-		{#each Object.entries(samples) as [key, value] (key)}
-			<Tabs.Content value={key}>
-				{#if 'code' in value}
-					{@render RenderSample(value, key)}
-				{:else}
-					<Tabs.Root value={Object.keys(value)[0]}>
-						<Tabs.List variant="line" class={cclass}>
-							{#each Object.keys(value) as v (v)}
-								<Tabs.Trigger value={v}>{v}</Tabs.Trigger>
+	<div
+		class="**:data-[slot=tabs-list]:w-full **:data-[slot=tabs-list]:max-w-full **:data-[slot=tabs-list]:min-w-0 **:data-[slot=tabs-list]:scroll-pbe-2 **:data-[slot=tabs-list]:scrollbar-thin **:data-[slot=tabs-list]:justify-start **:data-[slot=tabs-list]:gap-2 **:data-[slot=tabs-list]:overflow-x-auto **:data-[slot=tabs-list]:overflow-y-hidden"
+	>
+		<Tabs.Root value={Object.keys(samples)[0]} class="w-full">
+			<Tabs.List variant="line">
+				{#each Object.keys(samples) as value (value)}
+					<Tabs.Trigger {value}>{value}</Tabs.Trigger>
+				{/each}
+			</Tabs.List>
+			{#each Object.entries(samples) as [key, value] (key)}
+				<Tabs.Content value={key}>
+					{#if 'code' in value}
+						{@render RenderSample(value, key)}
+					{:else}
+						<Tabs.Root value={Object.keys(value)[0]}>
+							<Tabs.List variant="line">
+								{#each Object.keys(value) as v (v)}
+									<Tabs.Trigger value={v}>{v}</Tabs.Trigger>
+								{/each}
+							</Tabs.List>
+							{#each Object.entries(value) as [k, v] (k)}
+								<Tabs.Content value={k}>
+									{@render RenderSample(v, k)}
+								</Tabs.Content>
 							{/each}
-						</Tabs.List>
-						{#each Object.entries(value) as [k, v] (k)}
-							<Tabs.Content value={k}>
-								{@render RenderSample(v, k)}
-							</Tabs.Content>
-						{/each}
-					</Tabs.Root>
-				{/if}
-			</Tabs.Content>
-		{/each}
-	</Tabs.Root>
+						</Tabs.Root>
+					{/if}
+				</Tabs.Content>
+			{/each}
+		</Tabs.Root>
+	</div>
 {/snippet}
 
 {#snippet RenderSample(sample: Sample, key: string)}
-	{#if sample.lang === 'md'}
+	{#if typeof sample.code === 'function'}
+		<sample.code />
+	{:else if sample.lang === 'md'}
 		<Streamdown
 			content={sample.code}
 			controls={false}
@@ -223,9 +237,3 @@
 		<CodeSnippet {...sample} title={sample.title || key} />
 	{/if}
 {/snippet}
-
-<style>
-	a {
-		text-decoration-line: underline;
-	}
-</style>
