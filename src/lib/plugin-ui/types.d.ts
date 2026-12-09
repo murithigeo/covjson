@@ -126,7 +126,7 @@ export interface CoverageProps<D extends Domain = Domain> {
 	 */
 	axisNames?: Record<string, Indices>;
 	config?: Config;
-	formatters?: Formatters<D>;
+	formatters?: Formatters;
 
 	labels?: Partial<
 		Record<
@@ -158,7 +158,7 @@ export type DataViewProps = {
 /**
  * Count of how values are in one category
  */
-export type Frequencies = Map<string, number>;
+export type Frequencies = Record<string, number>;
 export interface TooltipProps {
 	series: Axis | undefined;
 	context: ChartState<DataRow>;

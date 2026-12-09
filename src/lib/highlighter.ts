@@ -38,7 +38,7 @@ const aliases: Record<string, keyof typeof languages> = {
 
 let highlighter: Promise<HighlighterCore> | undefined;
 
-function getHighlighter() {
+export function getHighlighter() {
 	highlighter ??= createHighlighterCore({
 		themes: [import('shiki/themes/github-light.mjs'), import('shiki/themes/github-dark.mjs')],
 		langs: [],

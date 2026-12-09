@@ -15,7 +15,8 @@ tag = i18n.getPrimaryTag(tag);
 /**
  * @description A function that allows you to remain aware of what you wanted and what you got
  * @default {navigator.language} https://developer.mozilla.org/en-US/docs/Web/API/Navigator/language
- * @returns {{tag:string;value:string}|undefined} Returns undefined if no value whatsover is found
+ * @returns {undefined} if the I18N object holds no values
+ * @returns {Record<"tag"|"value",string>} If after having exhausted fallbacks, there is at least one value in the object
  */
 let value = i18n.query()?.value;
 

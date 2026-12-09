@@ -142,7 +142,7 @@ export class CategoryEncoding extends Map<string, number[]> {
 		super(Object.entries(encodings).map(([key, val]) => [key, Array.isArray(val) ? val : [val]]));
 	}
 	toJSON() {
-		return Object.fromEntries(this);
+		return Object.fromEntries(this.entries());
 	}
 }
 
@@ -166,8 +166,8 @@ export class ObservedProperty extends Metadata<Obs> {
 		return {
 			...this._properties,
 			id: this.id,
-			label: Object.fromEntries(this.label),
-			description: this.description.size ? Object.fromEntries(this.description) : undefined,
+			label: this.label.toJSON(),
+			description: this.description.size ? this.description.toJSON() : undefined,
 			categories: this.categories?.length
 				? (this.categories.map((cat) => cat.toJSON()) as [Cat, ...Cat[]])
 				: undefined

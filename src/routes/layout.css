@@ -1,9 +1,10 @@
+@plugin '@tailwindcss/typography';
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import '../../node_modules/shadcn-svelte/dist/tailwind.css';
 @import '../../node_modules/layerchart/dist/styles/shadcn-svelte.css';
-
 @custom-variant dark (&:is(:host(.dark) *, .dark *));
+
 :root,
 :host {
 	--background: oklch(1 0 0);

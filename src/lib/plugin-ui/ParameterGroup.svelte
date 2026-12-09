@@ -2,7 +2,7 @@
 
 <script lang="ts">
 	import ObservedProperty from './common/observed-property.svelte';
-	import I18N from './I18N.svelte';
+	import I18N from './i18n.svelte';
 	import * as Accordion from '#lib/components/ui/accordion/index.js';
 	import { ParameterGroup } from '#lib/core/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';

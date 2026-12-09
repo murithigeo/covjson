@@ -2,7 +2,7 @@
 	import * as Item from '#lib/components/ui/item/index.js';
 	import type { ObservedProperty } from '#lib/core/index.js';
 	import type { ClassValue } from 'clsx';
-	import LocaleTable from '../I18N.svelte';
+	import LocaleTable from '../i18n.svelte';
 	import { cn } from 'cn';
 
 	interface Props {

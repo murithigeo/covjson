@@ -1,6 +1,6 @@
 import { Parameter } from '@murithigeo/covjson/core';
 
-const parameter = new Parameter({
+export const parameter = new Parameter({
 	type: 'Parameter',
 	description: {
 		en: 'Land Cover according to xyz classification'

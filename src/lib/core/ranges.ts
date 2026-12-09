@@ -63,7 +63,11 @@ export class Range<T extends DataValue = DataValue> implements Template {
 	}
 
 	get values(): [T | null, ...(T | null)[]] {
-		return this._ndarr.data.filter((v) => Number.isFinite(v));
+		return this._ndarr.data.map((v) => {
+			if (typeof v === 'string') return v;
+			if (Number.isFinite(v)) return v;
+			return null;
+		});
 	}
 	_totalSize(shape: number[]): number {
 		if (!shape.length) return 1;
@@ -151,7 +155,7 @@ export class Range<T extends DataValue = DataValue> implements Template {
 			: [this._getBestTile(bestMatch, indices)];
 		const template = parseTemplate(bestMatch.urlTemplate);
 		const urls = tiles
-			.map((tile) => Object.fromEntries(this._nameNormalizedIndices(tile)))
+			.map((tile) => Object.fromEntries(this._nameNormalizedIndices(tile).entries()))
 			.map((d) => template.expand(d));
 		const ranges = await Promise.all(urls.map((url) => load<ValuesNdArray<T>>(url, abortSignal)));
 		ranges.forEach((range, i) => this._appendRange(bestMatch.tileShape, tiles[i], range));

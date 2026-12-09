@@ -8,3 +8,5 @@ const group = new ParameterGroup({
 		en: 'Grouping Parameters'
 	}
 });
+
+// For the observedProperty member, see the #parameter

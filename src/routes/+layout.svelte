@@ -1,6 +1,6 @@
 <script lang="ts">
-	import './layout.css';
 	import './site.css';
+	import './layout.css';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import { toggleMode } from 'mode-watcher';

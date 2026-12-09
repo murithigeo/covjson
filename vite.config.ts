@@ -3,6 +3,13 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
 import adapter from '@sveltejs/adapter-vercel';
+import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { mdsvex } from 'mdsvex';
+const file = fileURLToPath(new URL('package.json', import.meta.url));
+const json = readFileSync(file, 'utf8');
+const pkg = JSON.parse(json);
+
 export default defineConfig({
 	plugins: [
 		tailwindcss(),
@@ -43,5 +50,6 @@ export default defineConfig({
 				}
 			}
 		]
-	}
+	},
+	define: { PKG: pkg }
 });
