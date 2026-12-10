@@ -91,3 +91,12 @@ export const parseTsFile = (
 	}
 	return files;
 };
+
+// export async function loadJson5(path: string): Promise<CodeSample> {
+// 	const importpath = path + '?raw';
+// 	return {
+// 		file: path,
+// 		code: await import(importpath).then((src) => src.default),
+// 		lang: 'json5'
+// 	};
+// }

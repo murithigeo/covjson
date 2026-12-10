@@ -125,16 +125,18 @@ export class Parameter extends Metadata<PR & EdrParameterProperties> {
 		if (!id) return undefined;
 		return this.observedProperty.categories?.find((cat) => cat.id === id);
 	}
-	bin(values: Array<number | null>) {
-		if (!this.categoryEncoding) return undefined;
-		if (this._properties['data-type'] === 'string') return undefined;
+	/**
+	 * @description If the parameter is categorical, count the number of values in each category
+	 */
+	bin(values: Array<number | null>): Record<string, number> | undefined {
+		if (!this.categoryEncoding) return;
+		if (this._properties['data-type'] === 'string') return;
 		const nonNulls = values.filter((d) => !isNull(d));
-		const map = new Map<string, number>();
-		map.set('NULL', values.length - nonNulls.length);
+		const counts: Record<string | 'NULL', number> = { NULL: values.length - nonNulls.length };
 		for (const [id, vals] of this.categoryEncoding) {
-			map.set(id, vals.filter((v) => vals.includes(v)).length);
+			counts[id] = vals.filter((v) => vals.includes(v)).length;
 		}
-		return map;
+		return counts;
 	}
 }
 

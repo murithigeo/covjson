@@ -9,6 +9,12 @@ export default {
 	Example: {
 		[Labels.preview]: {
 			code: Coverage
+		},
+		[Labels.data]: {
+			code: await import('./coverage.json5?raw').then((src): string => src.default),
+			title: 'coverage',
+			lang: 'json5',
+			file: 'src/lib/samples/coverage/coverage.json5'
 		}
 	},
 	[Labels.jsts]: await import('./javascript?raw').then((src) =>

@@ -1,6 +1,5 @@
 <script lang="ts" module>
 	import { CustomDate, type DataRow, getFlatKey, isUndefined } from '#lib/core/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { defaultChartPadding, LineChart, type LineChartProps } from 'layerchart';
 	import * as Chart from '#lib/components/ui/chart/index.js';
@@ -139,46 +138,42 @@
 	});
 </script>
 
-<Card.Root>
-	<Card.Content>
-		<Tabs.Root bind:value={view}>
-			<Tabs.Content value="table">
-				<Range
-					data={cache}
-					{key}
-					{categoric}
-					{totalSize}
-					resolver={(an, i) => ctx.resolve(an, i, false)}
-					labels={axisLabels}
-					axesSize={Object.fromEntries(ctx.axesSize.entries())}
-				/>
-			</Tabs.Content>
-			<Tabs.Content value="chart">
-				{#if !stringy}
-					<Chart.Container config={{}}>
-						<LineChart {...chartProps}>
-							{#snippet tooltip({ context })}
-								<Tooltip {context} active={key} {series} />
-							{/snippet}
-						</LineChart>
-					</Chart.Container>
-				{:else}
-					<Range
-						data={cache}
-						{key}
-						{categoric}
-						{totalSize}
-						resolver={(an, i) => ctx.resolve(an, i, false)}
-						labels={axisLabels}
-						axesSize={Object.fromEntries(ctx.axesSize.entries())}
-					/>
-				{/if}
-			</Tabs.Content>
-			{#if parameter}
-				<Tabs.Content value="parameter">
-					<Parameter data={parameter} {stats} {color} showTitle={false} {key} />
-				</Tabs.Content>
-			{/if}
-		</Tabs.Root>
-	</Card.Content>
-</Card.Root>
+<Tabs.Root bind:value={view}>
+	<Tabs.Content value="table">
+		<Range
+			data={cache}
+			{key}
+			{categoric}
+			{totalSize}
+			resolver={(an, i) => ctx.resolve(an, i, false)}
+			labels={axisLabels}
+			axesSize={Object.fromEntries(ctx.axesSize.entries())}
+		/>
+	</Tabs.Content>
+	<Tabs.Content value="chart">
+		{#if !stringy}
+			<Chart.Container config={{}} class="border" id="chart-container">
+				<LineChart {...chartProps}>
+					{#snippet tooltip({ context })}
+						<Tooltip {context} active={key} {series} />
+					{/snippet}
+				</LineChart>
+			</Chart.Container>
+		{:else}
+			<Range
+				data={cache}
+				{key}
+				{categoric}
+				{totalSize}
+				resolver={(an, i) => ctx.resolve(an, i, false)}
+				labels={axisLabels}
+				axesSize={Object.fromEntries(ctx.axesSize.entries())}
+			/>
+		{/if}
+	</Tabs.Content>
+	{#if parameter}
+		<Tabs.Content value="parameter">
+			<Parameter data={parameter} {stats} {color} showTitle={false} {key} />
+		</Tabs.Content>
+	{/if}
+</Tabs.Root>

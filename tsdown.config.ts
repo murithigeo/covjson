@@ -9,7 +9,7 @@ export default defineConfig({
 		].find((warning) => message.endsWith(warning));
 
 		if (!warning) return false;
-		console.log(`Suppressed error: ${warning}`);
+		console.error(`Suppressed error: ${warning}`);
 		return true;
 	},
 	css: {

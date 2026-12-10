@@ -6,14 +6,16 @@ import json from './i18n.json5?raw';
 import Render from './i18n.svelte';
 
 export default {
-	[Labels.preview]: {
-		code: Render
-	},
-	[Labels.data]: {
-		code: json,
-		download: json,
-		lang: 'json5',
-		title: 'example'
+	Example: {
+		[Labels.preview]: {
+			code: Render
+		},
+		[Labels.data]: {
+			code: json,
+			lang: 'json5',
+			title: 'i18',
+			file: './src/lib/samples/i18n/i18n.json5'
+		}
 	},
 	[Labels.jsts]: await import('./javascript?raw').then((src) =>
 		parseTsFile(src.default, { file: './src/lib/core/parameter.ts', title: 'i18n' })

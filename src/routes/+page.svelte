@@ -15,18 +15,89 @@
 	import { Streamdown } from 'svelte-streamdown';
 	import type { Sample } from '../lib/samples';
 	import MarkdownToCode from '#lib/site/MarkdownToCode.svelte';
-	import CoverageCollection from '#lib/plugin-ui/collection/coverage-collection.svelte';
+	import CollectionComponent from '#lib/plugin-ui/collection/coverage-collection.svelte';
+	import { CoverageCollection } from '#lib/core/index.ts';
 	import Maplibre from '#lib/site/maplibre/instance.svelte';
 	import Source from '#lib/site/maplibre/source.svelte';
+	import type { MaplibrePlugin, MaplibrePluginOptions } from '#lib/plugin-maplibre/index.ts';
+	import preloads from '#lib/site/data.ts';
+	import { FillLayer, LineLayer, SymbolLayer } from 'svelte-maplibre';
+	import type { MapLayerMouseEvent, MapLayerTouchEvent } from 'maplibre-gl';
 
+	const source = 'sample-data';
 	const variant = 'secondary';
-	let view = $state<'collection' | 'coverages'>('collection');
+
+	let data = $state<MaplibrePluginOptions['data']>(preloads['Grid Tiled']);
+	let _data = $state<CoverageCollection>(
+		new CoverageCollection({ type: 'CoverageCollection', coverages: [] })
+	);
+	const handleClick = (plugin: MaplibrePlugin, e: MapLayerMouseEvent | MapLayerTouchEvent) => {
+		_data = plugin.queryMapEvent(e);
+		console.log(_data);
+	};
 </script>
 
 <div
-	class="mx-auto grid grid-cols-1 gap-2 space-y-2 p-3 md:grid-cols-3 [&_a]:font-medium [&_a]:underline [&_data-slot=card]:max-w-sm"
+	class="mx-auto grid grid-cols-1 gap-2 space-y-2 p-3 **:data-[slot=card]:max-w-md md:grid-cols-2 [&_a]:font-medium [&_a]:underline"
 >
-	<div class="col-span-3 h-[1/2] w-full" id="playground"></div>
+	<div
+		class="col-span-2 row-span-1 grid h-full w-full grid-cols-1 gap-2 md:grid-cols-2"
+		id="playground"
+	>
+		<div class="h-full w-full">
+			<Maplibre>
+				<Source bind:data onData={(coll) => (_data = coll)} id={source} buffer={10}>
+					{#snippet children({ source: sourceLayer })}
+						<FillLayer
+							id="polygon-based-coverages"
+							{source}
+							onclick={(e) => handleClick(sourceLayer, e)}
+							filter={[
+								'in',
+								['get', 'domainType'],
+								[
+									'literal',
+									['Grid', 'MultiPolygon', 'MultiPolygonSeries', 'PolygonSeries', 'Polygon']
+								]
+							]}
+							paint={{ 'fill-color': 'grey', 'fill-opacity': 0.5 }}
+						/>
+						<LineLayer
+							{source}
+							id="line-based-coverages"
+							onclick={(e) => handleClick(sourceLayer, e)}
+							filter={['in', ['get', 'domainType'], ['literal', ['Grid', 'Section', 'Trajectory']]]}
+							paint={{ 'line-color': 'black', 'line-width': 0.4 }}
+						/>
+						<SymbolLayer
+							id="point-based-coverages"
+							{source}
+							onclick={(e) => handleClick(sourceLayer, e)}
+							layout={{ 'icon-image': 'bulldozer' }}
+							filter={[
+								'in',
+								['get', 'domainType'],
+								[
+									'literal',
+									[
+										'Point',
+										'PointSeries',
+										'VerticalProfile',
+										'Section',
+										'Trajectory',
+										'MultiPoint',
+										'MultiPointSeries'
+									]
+								]
+							]}
+						/>
+					{/snippet}
+				</Source>
+			</Maplibre>
+		</div>
+		<CollectionComponent data={_data} />
+	</div>
+
 	<Card.Root id="domain">
 		<Card.Header>
 			<Card.Title>Domain</Card.Title>

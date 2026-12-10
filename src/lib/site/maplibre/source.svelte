@@ -14,8 +14,8 @@
 
 	//@ts-expect-error SourceClass conflict
 	addSourceType('coveragejson', MaplibrePlugin)
-		.then(() => (dev ? console.log('CoverageJSON Plugin Registered') : null))
-		.catch(() => (dev ? console.log(`CoverageJSON Plugin already registered`) : null));
+		.then(() => (dev ? console.error('CoverageJSON Plugin Registered') : null))
+		.catch(() => (dev ? console.error(`CoverageJSON Plugin already registered`) : null));
 
 	let source = $state<MaplibrePlugin>();
 

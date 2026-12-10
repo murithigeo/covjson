@@ -116,7 +116,7 @@
 	});
 </script>
 
-<Tooltip.Root pointerEvents portal={false} variant="none">
+<Tooltip.Root pointerEvents portal={{"target":"chart-container"}} variant="none">
 	<div
 		class="grid min-w-36 items-start gap-1.5 rounded-none border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl"
 	>

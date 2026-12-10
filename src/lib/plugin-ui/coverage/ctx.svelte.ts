@@ -212,7 +212,7 @@ export class CoverageContext {
 		}
 	}
 	updateColor(id: string, colors?: ParameterColor) {
-		if (!colors) colors = { default: 'black' };
+		if (!colors) colors = { default: 'black dark:white' };
 		this.colors.set(id, { ...colors, ...(this.colors.get(id) || {}) });
 	}
 	setConfig(opts: Pick<CoverageProps, 'axisNames' | 'config'> & { coverage: Coverage }) {
@@ -234,7 +234,6 @@ export class CoverageContext {
 	}
 
 	setCoverage(coverage: Coverage) {
-		console.log('tried setting coverage');
 		if (!(coverage.indices instanceof SvelteMap)) coverage = makeIndicesReactive(coverage);
 		this.coverage = coverage;
 	}

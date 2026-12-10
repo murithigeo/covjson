@@ -6,7 +6,8 @@ import {
 	type GeoJSONSourceDiff,
 	type GeoJSONFeatureDiff,
 	LngLat,
-	Map
+	type MapLayerTouchEvent,
+	type MapLayerMouseEvent
 } from 'maplibre-gl';
 import {
 	CoverageCollection,
@@ -30,7 +31,7 @@ import type { Feature } from 'geojson';
 export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 	_coveragecollection: CoverageCollection<D>;
 	_referencing?: Referencing;
-	options: WithRequiredProperty<PluginOptions<D>, 'onRangeLoadError' | 'listenTo'>;
+	options: WithRequiredProperty<PluginOptions<D>, 'onRangeLoadError'>;
 	constructor(
 		id: string,
 		options: PluginOptions<D>,
@@ -54,10 +55,6 @@ export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 			onRangeLoadError(data) {
 				if (options.onRangeLoadError) return options.onRangeLoadError(data);
 				console.error('This plugin does not support top level NdArrays', JSON.stringify(data));
-			},
-			listenTo: {
-				events: [...new Set(options.listenTo?.events)],
-				layerIds: [...new Set(options.listenTo?.layerIds)]
 			}
 		};
 		this._coveragecollection = new CoverageCollection({
@@ -77,15 +74,11 @@ export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 			.filter((d) => !isNull(d.properties))
 			.map(({ properties }) => properties!.uuid as string);
 		if (point instanceof LngLat) point = point.wrap().toArray();
-		return this._coveragecollection.coverages
+		const collection = this._coveragecollection.clone();
+		collection.coverages = this._coveragecollection.coverages
 			.filter((cov) => featureIds.includes(cov.uuid))
-			.map((cov) => {
-				cov.calculateIndices(point);
-				if (cov.referencing) return cov;
-				if (this._coveragecollection.referencing)
-					cov.referencing = this._coveragecollection.referencing;
-				return cov;
-			});
+			.map((cov) => cov.calculateIndices(point));
+		return collection;
 	}
 
 	async loadCovData(data: PluginOptions<D>['data']): Promise<CoverageCollection<D>> {
@@ -131,16 +124,9 @@ export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 		this.setData(this._coveragecollection.featurecollection);
 		this.options?.onData?.(this._coveragecollection);
 	}
-	onAdd(map: Map): void {
-		super.onAdd(map);
-		const existingLayers = this.options.listenTo.layerIds.filter((id) => !!map.getLayer(id));
-		for (const event of this.options.listenTo.events) {
-			map.on(event, existingLayers, (e) => {
-				const features = e.features || [];
-				// // Because there might be conflicting coverages, ensure only unique uuids exists
-				e.coverages = this.getCoveragesFromFeatureList(features, e.lngLat);
-			});
-		}
+
+	queryMapEvent(e: MapLayerTouchEvent | MapLayerMouseEvent) {
+		return this.getCoveragesFromFeatureList(e.features || [], e.lngLat);
 	}
 
 	async updateCovData(diff: CoverageJSONSourceDiff<D>): Promise<void> {

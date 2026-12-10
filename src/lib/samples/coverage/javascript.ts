@@ -16,7 +16,7 @@ const feature = coverage.feature;
 // Pass a LngLat pair or use previously computed indices
 const ref = new Map<string, number>().set('x', 0).set('y', 0);
 
-// {x:0,y:0,t:0,[FOO]}
+// {x:0,y:0,t:0,[FOO]:1}
 const data = await coverage.getData(ref, {
 	ranges: ['FOO'] // Only load these ranges
 });

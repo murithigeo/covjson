@@ -1,18 +1,7 @@
-<!doctype html>
-<html lang="en">
-	<body>
-		<script type="importmap">
-			{
-				"covjson": "https://<CDN>"
-			}
-		</script>
-		<script type="module">
-			import 'covjson/plugin-ui/Range';
-			import { range } from './javascript.js';
-
-			const element = document.createElement('covjson-range');
-			element.range = range;
-			element.totalSize = 100;
-		</script>
-	</body>
-</html>
+<script type="module">
+	import range from './range.json5?';
+	import '@murithigeo/covjson/plugin-ui/range';
+	const element = document.createElement('covjson-range');
+	element.range = range;
+	element.totalSize = 100;
+</script>

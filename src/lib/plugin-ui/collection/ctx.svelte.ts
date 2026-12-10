@@ -18,3 +18,5 @@ const symbol = Symbol('Collection');
 export const setCollectionCtx = () => setContext(symbol, new CollectionCtx());
 export const getCollectionCtx = () => getContext<ReturnType<typeof setCollectionCtx>>(symbol);
 export const hasCollectionCtx = () => hasContext(symbol);
+
+const makeCoveragesReactive;

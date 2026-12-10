@@ -1,9 +1,5 @@
 import { type Coverage, type CoverageCollection, type InferDomainClass } from '#lib/core/index.js';
-import {
-	type GeoJSONSourceSpecification,
-	type MapEventType,
-	type MapLayerEventType
-} from 'maplibre-gl';
+import { type GeoJSONSourceSpecification, type MapLayerEventType } from 'maplibre-gl';
 import type { Coverage as Cov, CoverageCollection as CovColl, Domain } from 'coveragejson';
 
 type GeoJSONSourceOptions = Omit<GeoJSONSourceSpecification, 'data' | 'type'>;

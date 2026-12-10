@@ -13,7 +13,7 @@
 
 <Css host={$host()} />
 <Table.Root
-	class="table-auto [&_td]:break-all [&_td]:whitespace-normal [&_th]:capitalize [&_th,&_td]:border [&_tr>:first-child]:capitalize"
+	class="table-auto [&_td]:break-all [&_td]:whitespace-normal [&_th]:capitalize [&_th,&_td]:border [&_tr>:first-child]:whitespace-nowrap [&_tr>:first-child]:capitalize "
 >
 	<Table.Header>
 		<Table.Row>

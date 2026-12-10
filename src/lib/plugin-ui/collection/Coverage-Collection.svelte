@@ -9,6 +9,10 @@
 	import Coverage from '../coverage/coverage.svelte';
 	import { setCollectionCtx } from './ctx.svelte';
 
+	/**
+	 * Checklist
+	 * How to receive updates without replacing whole array
+	 */
 	interface Props extends Pick<CoverageProps, 'axisNames' | 'colors' | 'selected'> {
 		data: CoverageCollection | ReturnType<CoverageCollection['toJSON']>;
 	}
@@ -26,22 +30,23 @@
 	<Card.Content class="flex">
 		<Accordion.Root type="multiple" value={['coverages']}>
 			<Accordion.Item value="parameters">
-				<Accordion.Trigger>Parameters ({collection.parameters.size})</Accordion.Trigger>
+				<Accordion.Trigger>Parameters [{collection.parameters.size}]</Accordion.Trigger>
 				<Accordion.Content>
-					<Accordion.Root type="multiple">
-						{#each collection.parameters as [key, parameter] (key)}
+					<Accordion.Root type="multiple" class="**:data-[slot=accordion-item]:ml-2">
+						{#each collection.parameters as [key, data] (key)}
 							<Accordion.Item value={key}>
 								<Accordion.Trigger>{key}</Accordion.Trigger>
 								<Accordion.Content>
-									<Parameter {parameter} />
+									<Parameter {data} {key} showTitle={false} />
 								</Accordion.Content>
 							</Accordion.Item>
 						{/each}
 					</Accordion.Root>
 				</Accordion.Content>
 			</Accordion.Item>
-			<Accordion.Item value="parametergroups">
-				<Accordion.Trigger>Parameter Groups</Accordion.Trigger>
+			<Accordion.Item value="parametergroups" disabled={!collection.parameterGroups.length}>
+				<Accordion.Trigger>Parameter Groups [{collection.parameterGroups.length}]</Accordion.Trigger
+				>
 				<Accordion.Content>
 					<Accordion.Root
 						type="multiple"
@@ -59,10 +64,15 @@
 				</Accordion.Content>
 			</Accordion.Item>
 			<Accordion.Item value="coverages">
-				<Accordion.Trigger>Coverages ({collection.coverages.length})</Accordion.Trigger>
+				<Accordion.Trigger>Coverages [{collection.coverages.length}]</Accordion.Trigger>
 				<Accordion.Content>
 					{#each collection.coverages as coverage (coverage.uuid)}
-						<Coverage {coverage} {axisNames} colors={Object.fromEntries(ctx.colors)} />
+						<Coverage
+							{coverage}
+							{axisNames}
+							colors={Object.fromEntries(ctx.colors)}
+							show={{ parameters: false, parameterGroups: true }}
+						/>
 					{/each}
 				</Accordion.Content>
 			</Accordion.Item>
