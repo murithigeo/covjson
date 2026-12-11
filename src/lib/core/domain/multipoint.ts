@@ -20,9 +20,9 @@ abstract class Base<T extends MpD | MpsD> extends BaseDomain<T> {
 	}
 	resolveAxisIndex(axis: 'composite' | 't', i: number) {
 		const value = this.axes[axis]?.values.at(i);
-		if (!Array.isArray(value)) return this.format(axis, value);
-		const record = this.axes.composite.coordinates.map((coord, i) => [coord, i]);
-		return this.format(axis, Object.fromEntries(record));
+		if (!Array.isArray(value)) return value;
+		const record = this.axes.composite.coordinates.map((coord, i) => [coord, i] as const);
+		return Object.fromEntries(record);
 	}
 	get z(): number[] {
 		return this.axes.composite.values.map(([, , z]) => z).filter((v) => v !== undefined);
@@ -135,9 +135,9 @@ export class Section extends BaseDomain<SectionDomain> {
 	}
 	resolveAxisIndex(axis: 'composite' | 'z', i: number) {
 		const value = this.axes[axis].values.at(i);
-		if (typeof value !== 'object') return this.format(axis, value);
-		const entries = this.axes.composite.coordinates.map((coord, i) => [coord, value[i]]);
-		return this.format(axis, Object.fromEntries(entries));
+		if (typeof value !== 'object') return value;
+		const entries = this.axes.composite.coordinates.map((coord, i) => [coord, value[i]] as const);
+		return Object.fromEntries(entries);
 	}
 	_constraintsFromBbox({
 		polygon,

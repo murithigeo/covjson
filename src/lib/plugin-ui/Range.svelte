@@ -17,15 +17,12 @@
 		type DataRow
 	} from '#lib/core/index.js';
 	import type { NdArray } from 'coveragejson';
-	import type { Axis, Data } from './types.js';
+	import type { Axis, Data, ExtendedAxisResolver } from './types.js';
 
 	interface RangeProps {
 		data: Range | ReturnType<Range['toJSON']> | NdArray | DataRow[];
 		axesSize?: Record<string, number>;
-		resolver?: (
-			axisName: string,
-			index: number
-		) => string | CustomDate | Record<string, string> | undefined;
+		resolver?: ExtendedAxisResolver;
 		/**
 		 * Check for a `${key}:cat` on each row
 		 */
@@ -65,18 +62,20 @@
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		let axesSize = new Map<string, number>();
 		if (an) Object.keys(an).forEach((key) => axesSize.set(key, an[key]));
-		else if (range) range.axisNames.forEach((key, i) => axesSize.set(key, range.shape[i]));
+		else if (range) axesSize = new Map(range.axisNames.map((an, i) => [an, range.shape[i]]));
 
 		return axesSize
 			.entries()
 			.filter(([, size]) => size > 0)
-			.toArray();
+			.toArray()
+			.sort(([, a], [, b]) => a - b);
 	});
 
 	const tabularResolve = (an: string, idx: number) => {
-		let value = resolver(an, idx);
+		let value = resolver(an as string, idx, false);
 		if (value instanceof CustomDate) value = value.value;
-		if (typeof value === 'string' || !value) return value;
+		if (typeof value !== 'object') return value;
+
 		if (!Array.isArray(value)) value = Object.values(value);
 		return JSON.stringify(value, null, 2);
 	};

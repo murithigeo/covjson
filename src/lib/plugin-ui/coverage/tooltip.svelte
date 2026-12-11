@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Tooltip } from 'layerchart';
 	import type { Data, TooltipProps, Axis } from '../types.js';
-	import { CustomDate, isUndefined, type DataRow } from '#lib/core/index.js';
+	import { CustomDate, isNull, isUndefined, type DataRow } from '#lib/core/index.js';
 	import type { ComponentProps } from 'svelte';
 	import { getCovCtx } from './ctx.svelte.js';
 	import { SvelteMap } from 'svelte/reactivity';
@@ -48,14 +48,14 @@
 	let rows = $derived(
 		tooltip.map((row) => {
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const header = new Map<string, Record<'label' | 'value', string>>();
+			const header = new Map<string, Record<'label' | 'value', string | number>>();
 
 			if (series) {
 				let value = ctx.resolve(series, row[series]!, false);
 				if (value) {
 					if (value instanceof CustomDate) value = value.value;
 					if (Array.isArray(value)) value = JSON.stringify(value, null, 2);
-					if (typeof value === 'string') {
+					if (typeof value === 'string' || typeof value === 'number') {
 						header.set(series, {
 							label: ctx.referencing?.csAxes.get(series)?.name.query()?.value ?? series,
 							value
@@ -116,7 +116,7 @@
 	});
 </script>
 
-<Tooltip.Root pointerEvents portal={{"target":"chart-container"}} variant="none">
+<Tooltip.Root pointerEvents portal={{ target: 'chart-container' }} variant="none">
 	<div
 		class="grid min-w-36 items-start gap-1.5 rounded-none border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl"
 	>
@@ -155,7 +155,7 @@
 								<p class="{classes.label} capitalize {active === key ? 'font-bold' : ''}">
 									{key}
 								</p>
-								{#if !isUndefined(category)}
+								{#if !isUndefined(category) && !isNull(category)}
 									<p class="text-muted-foreground">{category}</p>
 								{/if}
 							</div>

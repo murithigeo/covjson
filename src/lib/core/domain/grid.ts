@@ -41,7 +41,7 @@ export class Grid extends BaseDomain<GridDomain> {
 		};
 	}
 	resolveAxisIndex(axis: 'x' | 'y' | 'z' | 't', i: number) {
-		return this.format(axis, this.axes[axis]?.values.at(i));
+		return this.axes[axis]?.values.at(i);
 	}
 
 	_reproject(referencing: Referencing): this {

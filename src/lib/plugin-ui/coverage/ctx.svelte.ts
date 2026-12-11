@@ -28,8 +28,10 @@ export class CoverageContext {
 	coverage = $state<Coverage>();
 	formatters?: Formatters;
 	indices = $derived(new SvelteMap(this.coverage?.indices));
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	stats_hooks = new Map<string, boolean>();
 	selected = new SvelteSet<string>();
-	rangeIds = $derived(this.coverage?.rangeIds.filter((id) => this.selected.has(id)) || []);
+	rangeIds = $derived(this.coverage?.rangeIds || []);
 	flatRangeIds = $derived(this.rangeIds.map((k) => getFlatKey(k)));
 	config = new SvelteMap<ChartDimension, Axis>();
 	axisNames = new SvelteMap<string, SvelteSet<number>>();
@@ -38,34 +40,18 @@ export class CoverageContext {
 	colors = new SvelteMap<string, ParameterColor>();
 	tooltip = $state<Array<DataRow>>([]);
 	data = new SvelteMap<ReturnType<typeof this.buildDataKey>, DataRow>();
-	referencing = $derived(this.coverage?.referencing ?? this.collectionCtx?.collection?.referencing);
-	chartData = $derived.by(() => {
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const config = new Set(this.config.values());
-		const axisNames = this.axesSize.keys().toArray() as Axis[];
-		const indices = axisNames.map((an) => {
-			let set = new SvelteSet<number>();
-			if (!config.has(an)) set.add(this.indices.get(an) ?? 0);
-			else if (this.axisNames.has(an)) set = this.axisNames.get(an)!;
-			else set = new SvelteSet(axisOptionsToList(this.axesSize.get(an)));
-
-			return [...set];
-		});
-		return cartesianProduct(...indices)
-			.map((idx) => this.buildDataKey(idx.reduce((l, r, i) => ({ ...l, [axisNames[i]]: r }), {})))
-			.map((key) => this.data.get(key))
-			.filter((v) => !isUndefined(v));
-	});
+	referencing = $derived(this.coverage?.referencing ?? this.collectionCtx?.referencing);
+	chartData = $derived(
+		this.getActiveData(
+			this.indices,
+			[...this.config.values()],
+			[...this.axesSize.keys()],
+			this.axisNames
+		)
+	);
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	resolutionCache = new Map<string, ReturnType<Coverage['resolveAxisIndex']>>();
 	constructor() {
-		$effect(() => {
-			this.coverage?.ranges.forEach((val, key) => {
-				if (val.type === 'TiledNdArray') return; // handled by callback
-				if (this.stats.has(key)) return; // Nothing changed so return;
-				this.updateRangeStats(key, val);
-			});
-		});
 		$effect(() => {
 			const controller = new AbortController();
 			this.coverage
@@ -91,19 +77,20 @@ export class CoverageContext {
 			this.stats.clear();
 			this.tooltip = [];
 			this.colors.clear();
-			this.selected.clear();
+			this.resolutionCache.clear();
+			this.formatters = undefined;
 			this.resolutionCache.clear();
 		});
 	}
 
 	resolve(axisName: Axis | string, idx: number, chart: boolean) {
-		const value = this.coverage?.resolveAxisIndex(axisName, idx);
+		const value = this.coverage?.resolveAxisIndex(axisName, idx, !chart);
 		if (Array.isArray(value)) {
 			return this.formatters?.polygonName?.(idx, value) || JSON.stringify(value, null, 2);
 		}
 		if (chart) {
 			if (typeof value === 'string' && axisName === 't') return new CustomDate(value);
-			if (typeof value === 'object' && value.t) return new CustomDate(value.t);
+			if (typeof value === 'object' && value.t) return new CustomDate(value.t.toString());
 		}
 		return value;
 	}
@@ -119,7 +106,7 @@ export class CoverageContext {
 			axisNames[axis] = true;
 			return { setDimension };
 		};
-		const { z, t } = Object.fromEntries(this.axesSize || []);
+		const { z, t } = Object.fromEntries(this.axesSize.entries());
 		switch (this.coverage?.domainType) {
 			case 'Grid':
 				if (t) {
@@ -158,32 +145,50 @@ export class CoverageContext {
 		}
 		return { axisNames, config };
 	}
-	updateRangeStats(id: string, range: Range) {
-		if (range.dataType === 'string') {
-			if (this.stats.has(id)) return;
-			this.stats.set(id, {
-				'data-type': range.dataType,
-				median: calculateMedian([
-					...range.values
-						.map((v) => (isNull(v) ? '' : v))
-						.sort((a, b) => a.toString().localeCompare(b.toLocaleString()))
-				]),
-				totalSize: range.totalSize
-			});
-			return;
-		}
-		const stats: RangeStatistics = {
-			'data-type': range.dataType,
-			totalSize: range.totalSize
-		};
-		const values = range.values as Array<number | null>;
-		[stats.min, stats.max] = minMax(values);
-		stats.frequency = this.coverage?.parameters.get(id)?.bin(values);
-		const vals = [...values].map((v) => (isNull(v) ? 0 : v)).sort((a, b) => a - b);
-		stats.mean = vals.reduce((l, r) => l + r) / range.totalSize;
-		stats.median = calculateMedian([...vals]);
 
-		this.stats.set(id, stats);
+	getActiveData(
+		idx: Map<string, number>,
+		config: string[],
+		axisIds: string[],
+		axisNames: Map<string, Set<number>>
+	) {
+		const indices = axisIds.map((an) => {
+			let set: Array<number>;
+			if (!config.includes(an)) set = [idx.get(an) ?? 0];
+			else if (axisNames.has(an)) set = [...axisNames.get(an)!];
+			else set = axisOptionsToList(this.axesSize.get(an));
+
+			return set;
+		});
+		return cartesianProduct(...indices)
+			.map((idx) => this.buildDataKey(idx.reduce((l, r, i) => ({ ...l, [axisIds[i]]: r }), {})))
+			.map((key) => this.data.get(key))
+			.filter((v) => !isUndefined(v));
+	}
+	computeRangeStats(id: string, range: Range): RangeStatistics {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const parameters = new Map(this.coverage?.parameters);
+		const stats: RangeStatistics = { 'data-type': range.dataType, totalSize: range.totalSize };
+
+		if (range.dataType === 'string') {
+			stats.median = calculateMedian([
+				...range.values
+					.map((v) => (isNull(v) ? '' : v))
+					.sort((a, b) => a.toString().localeCompare(b.toLocaleString()))
+			]);
+		} else {
+			const values = range.values as Array<number | null>;
+			[stats.min, stats.max] = minMax(values);
+			stats.frequency = parameters.get(id)?.bin(values);
+			const vals = [...values].map((v) => (isNull(v) ? 0 : v)).sort((a, b) => a - b);
+			stats.mean = vals.reduce((l, r) => l + r) / range.totalSize;
+			stats.median = calculateMedian([...vals]);
+		}
+		return stats;
+	}
+	updateRangeStats(id: string, range: Range) {
+		if (range.type === 'NdArray' && this.stats.has(id)) return;
+		this.stats.set(id, this.computeRangeStats(id, range));
 	}
 	buildDataKey(indices: Map<string, number> | DataRow) {
 		if (indices instanceof Map) indices = Object.fromEntries(indices);
@@ -195,19 +200,20 @@ export class CoverageContext {
 	}
 
 	updateCache(rows: DataRow[]) {
+		const ranges = [...this.flatRangeIds];
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const parameters = new Map(this.coverage?.parameters);
+		const getCategory = (id: string, val: string | null | number) => {
+			if (isNull(val)) return null;
+			return parameters.get(id)?.getCategory(val)?.id ?? null;
+		};
+
 		for (const row of rows) {
 			const key = this.buildDataKey(row);
-			let record = this.data.get(key);
-			if (record) continue;
-			record = row;
-			for (const id of this.flatRangeIds) {
-				const value = record[id];
-				const parameter = this.coverage?.parameters.get(id);
-				if (parameter && parameter.categoryEncoding) {
-					record[id + ':cat'] = isNull(value) ? '' : (parameter.getCategory(value)?.id ?? '');
-				}
-			}
+			if (this.data.has(key)) continue;
 
+			const record = { ...row };
+			for (const id of ranges) record[id + ':cat'] = getCategory(id, record[id]);
 			this.data.set(key, record);
 		}
 	}
@@ -235,15 +241,15 @@ export class CoverageContext {
 
 	setCoverage(coverage: Coverage) {
 		if (!(coverage.indices instanceof SvelteMap)) coverage = makeIndicesReactive(coverage);
+		for (const [id, range] of coverage.ranges) {
+			if (range.type === 'NdArray') this.updateRangeStats(id, range);
+		}
 		this.coverage = coverage;
 	}
 	format(id: string, val: string | number | null) {
 		if (isNull(val)) return 'NULL';
 		if (typeof val === 'string') return val;
 		return this.coverage?.parameters.get(id)?.unit?.format(val) ?? val.toString();
-	}
-	setSelected(selected: string[]) {
-		selected.forEach((id) => this.selected.add(id));
 	}
 }
 

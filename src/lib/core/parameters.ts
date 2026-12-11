@@ -11,7 +11,7 @@ import { isNull, isUndefined } from './domain/utils.ts';
 import type { EdrParameterProperties, Template } from './types.ts';
 import { getLdContext } from './utils.ts';
 
-abstract class Metadata<T> implements Template {
+abstract class Metadata<T> implements Template<T> {
 	_properties: Record<string, unknown>;
 	__ = true;
 	constructor(properties: Record<string, unknown>) {
@@ -27,6 +27,7 @@ abstract class Metadata<T> implements Template {
 	toString(): string {
 		return JSON.stringify(this.toJSON());
 	}
+	abstract args(): T;
 }
 
 export class I18N extends Map<string, string> {
@@ -42,11 +43,16 @@ export class I18N extends Map<string, string> {
 		}
 		super(value);
 	}
-	query(key: string = this.language): Record<'tag' | 'value', string> | undefined {
+	/**
+	 *
+	 * @param key @default {@link navigator.language} The tag for which to retrieve the language string
+	 * Returns an object where the 'lang' property is the property matched and the value is the string in that tag
+	 */
+	query(key: string = this.language): Record<'lang' | 'value', string> | undefined {
 		if (this.size === 0) return undefined;
 		if (!this.has(key)) key = this.getPrimaryTag(key);
 		if (!this.has(key)) [key] = this.keys();
-		return { tag: key, value: this.get(key)! };
+		return { lang: key, value: this.get(key)! };
 	}
 
 	/**
@@ -103,15 +109,20 @@ export class Parameter extends Metadata<PR & EdrParameterProperties> {
 		this._properties = properties;
 	}
 
-	toJSON(): PR & EdrParameterProperties & { key: string | undefined } {
+	args(): PR & EdrParameterProperties {
 		return {
-			...{ key: this.key, ...this._properties },
 			type: this.type,
 			observedProperty: this.observedProperty?.toJSON(),
 			unit: this.observedProperty.categories ? undefined : this.unit?.toJSON(),
 			label: this.label.size ? this.label.toJSON() : undefined,
 			description: this.description.size ? this.description.toJSON() : undefined,
 			categoryEncoding: this.categoryEncoding?.toJSON()
+		};
+	}
+	toJSON(): PR & EdrParameterProperties & { key: string | undefined } {
+		return {
+			...{ key: this.key, ...this._properties },
+			...this.args()
 		};
 	}
 	/**
@@ -166,6 +177,9 @@ export class ObservedProperty extends Metadata<Obs> {
 	}
 
 	toJSON(): Obs {
+		return this.args();
+	}
+	args(): Obs {
 		return {
 			...this._properties,
 			id: this.id,
@@ -198,6 +212,9 @@ export class Unit extends Metadata<U> {
 		}
 	}
 	toJSON(): CoverageJSON.Unit {
+		return this.args();
+	}
+	args(): U {
 		return {
 			...this._properties,
 			id: this.id,
@@ -228,6 +245,9 @@ export class Symbol extends Metadata<USymbol> {
 	}
 
 	toJSON(): USymbol {
+		return this.args();
+	}
+	args(): USymbol {
 		if (this.type || Object.keys(this._properties).length) {
 			return { ...this._properties, type: this.type, value: this.value };
 		}
@@ -260,6 +280,10 @@ export class ParameterGroup extends Metadata<CoverageJSON.ParameterGroup> {
 	}
 
 	toJSON(): CoverageJSON.ParameterGroup {
+		return this.args();
+	}
+
+	args() {
 		return {
 			...this._properties,
 			type: this.type,
@@ -284,11 +308,14 @@ export class Category extends Metadata<Cat> {
 		this.values = values;
 	}
 	toJSON(): Cat {
+		return this.args();
+	}
+	args(): Cat {
 		return {
+			...this._properties,
 			id: this.id,
-			label: Object.fromEntries(this.label),
-			description: this.description.size ? Object.fromEntries(this.description) : undefined,
-			...this._properties
+			label: this.label.toJSON(),
+			description: this.description.size ? this.description.toJSON() : undefined
 		};
 	}
 }

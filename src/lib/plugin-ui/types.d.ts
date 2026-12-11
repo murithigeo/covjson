@@ -9,6 +9,7 @@ import type {
 } from '#lib/core/index.js';
 import type { Domain, LinearRing } from 'coveragejson';
 import type { ChartState } from 'layerchart';
+import type { AxisResolver } from '#lib/core/index.js';
 
 export interface RangeStatistics extends Pick<EdrParameterProperties, 'data-type'> {
 	/**
@@ -46,17 +47,6 @@ type Axes = Map<Axis, number>;
 export type ChartDimension = 'x' | 'fx' | 'fy' | 'series';
 
 export type Axis = 'x' | 'y' | 'composite' | 'z' | 't';
-
-/**
- * Internal resolver for an axis index.
- * When chart is set, //@todo check
- * @param chart Sometimes if the value contains a datetime value, we wanna get a Date instance
- */
-export type AxisResolver = (
-	a: Axis,
-	i: number,
-	chart: boolean
-) => string | number | Record<Axis, string | CustomDate> | undefined;
 
 /**
  *
@@ -100,11 +90,7 @@ export type Config = Partial<Record<ChartDimension, Axis>>;
 
 export interface CoverageProps<D extends Domain = Domain> {
 	coverage: Coverage<D> | ReturnType<Coverage<D>['toJSON']>;
-	/**
-	 * Only show these parameters
-	 * Defaults to all range keys
-	 */
-	selected?: string[];
+
 	/**
 	 * Colors for the chart splines
 	 */
@@ -168,9 +154,6 @@ export interface TooltipProps {
 	active: string;
 }
 
-export interface TableProps extends Partial<Pick<RangeStatistics, 'totalSize'>> {
-	stats?: Pick<RangeStatistics, 'totalSize'>;
-	data: Data;
-	categoric: boolean;
-	key: string;
-}
+export type ExtendedAxisResolver = (
+	...args: Parameters<AxisResolver>
+) => ReturnType<AxisResolver> | CustomDate;

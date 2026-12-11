@@ -1,9 +1,13 @@
-import type { DomainTypes, Position, NdArray, Domain, I18N, Unit } from 'coveragejson';
+import type { DomainTypes, Position, NdArray, Domain, I18N, Unit, LinearRing } from 'coveragejson';
 import { Range } from './ranges';
 import type { BBox } from 'geojson';
 import type { getLdContext } from './utils';
 
-export interface Template {
+export interface Template<T> {
+	/**
+	 * Returns a correct copy of the objects arguments
+	 */
+	args(): T;
 	/**
 	 * Use this method to serialize the object, preferrably with other properties you want to init
 	 */
@@ -193,3 +197,23 @@ export interface CoordinateSystemAxis {
 	direction?: string;
 	unit: Unit;
 }
+
+/**
+ * Current approach to fetching data means using axis indices as placeholders and fetching actual value on demand
+ * As such, we need to know what actual values we expect
+ */
+export type AxisResult = Record<string, string | number> | number | string | undefined | LinearRing;
+
+/**
+ * Axis result as formatted using the appropriate {@link CoordinateSystemAxis} object
+ */
+export type FormattedAxisResult = Exclude<AxisResult, Record<string, number> | number>;
+
+/**
+ * The actual resolver function
+ */
+export type AxisResolver<D extends Domain = Domain> = (
+	axisName: keyof D['axes'] | string,
+	index: number,
+	format: boolean
+) => AxisResult | FormattedAxisResult;

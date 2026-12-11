@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { CoverageCollection } from '../../core';
 	import Css from '../css.svelte';
-	import type { CoverageProps } from '../types';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as Accordion from '#lib/components/ui/accordion/index.ts';
 	import Parameter from '../parameter/parameter.svelte';
@@ -13,27 +12,28 @@
 	 * Checklist
 	 * How to receive updates without replacing whole array
 	 */
-	interface Props extends Pick<CoverageProps, 'axisNames' | 'colors' | 'selected'> {
+	interface Props {
 		data: CoverageCollection | ReturnType<CoverageCollection['toJSON']>;
 	}
 
-	let { data, axisNames }: Props = $props();
+	let { data,  }: Props = $props();
 	const ctx = setCollectionCtx();
 	let collection = $derived.by(() => {
 		if ('__' in data) return data;
 		return new CoverageCollection(data, data.options);
 	});
+	$effect(() => ctx.setData(collection));
 </script>
 
 <Css host={$host()} />
 <Card.Root>
-	<Card.Content class="flex">
+	<Card.Content>
 		<Accordion.Root type="multiple" value={['coverages']}>
 			<Accordion.Item value="parameters">
-				<Accordion.Trigger>Parameters [{collection.parameters.size}]</Accordion.Trigger>
+				<Accordion.Trigger>Parameters [{ctx.parameters.size}]</Accordion.Trigger>
 				<Accordion.Content>
 					<Accordion.Root type="multiple" class="**:data-[slot=accordion-item]:ml-2">
-						{#each collection.parameters as [key, data] (key)}
+						{#each ctx.parameters as [key, data] (key)}
 							<Accordion.Item value={key}>
 								<Accordion.Trigger>{key}</Accordion.Trigger>
 								<Accordion.Content>
@@ -64,9 +64,9 @@
 				</Accordion.Content>
 			</Accordion.Item>
 			<Accordion.Item value="coverages">
-				<Accordion.Trigger>Coverages [{collection.coverages.length}]</Accordion.Trigger>
+				<Accordion.Trigger>Coverages [{ctx.coverages.length}]</Accordion.Trigger>
 				<Accordion.Content>
-					{#each collection.coverages as coverage (coverage.uuid)}
+					{#each ctx.coverages as coverage (coverage.uuid)}
 						<Coverage
 							{coverage}
 							{axisNames}

@@ -9,9 +9,9 @@ import intersects from '@turf/boolean-intersects';
 export class Trajectory extends BaseDomain<TrajDomain> {
 	resolveAxisIndex(axis: 'z' | 'composite', i: number) {
 		const value = this.axes[axis]?.values.at(i);
-		if (typeof value !== 'object') return this.format(axis, value);
-		const entries = this.axes.composite.coordinates.map((coord, i) => [coord, value[i]]);
-		return this.format(axis, Object.fromEntries(entries));
+		if (typeof value !== 'object') return value;
+		const entries = this.axes.composite.coordinates.map((coord, i) => [coord, value[i]] as const);
+		return Object.fromEntries(entries);
 	}
 	_axesNormalize() {
 		return this.axes;

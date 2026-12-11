@@ -123,14 +123,10 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	_normalize(): CRG<D> {
 		return this;
 	}
-
-	resolveAxisIndex(axisName: string, index: number) {
-		return this.domain.resolveAxisIndex(axisName as never, index);
+	resolveAxisIndex(axisName: string, index: number, format: boolean) {
+		return this.domain.resolveAxisIdx(axisName as never, index, format);
 	}
-	get feature(): Feature<
-		InferDomainClass<D>['geometry'],
-		CoverageProperties<InferDomainClass<D>['domainType']>
-	> {
+	get feature(): Feature<InferDomainClass<D>['geometry'], CoverageProperties<D['domainType']>> {
 		return {
 			type: 'Feature',
 			geometry: this.domain.geometry,
@@ -164,17 +160,21 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		this.indices = this.queryIndices(ref);
 		return this;
 	}
-
+	args(): CRG<D> {
+		return {
+			type: 'Coverage',
+			domain: this.domain.args()
+		};
+	}
 	toJSON(normalize = true) {
-		let ranges: Ranges = this.ranges
-			.entries()
-			.reduce((l: Ranges, [k, v]) => ({ ...l, [k]: typeof v === 'string' ? v : v.toJSON() }), {});
-		ranges = { ...ranges, ...Object.fromEntries(this._ranges) };
 		return {
 			...this._properties,
 			type: this.type,
 			domain: this.domain.toJSON(normalize),
-			ranges,
+			ranges: {
+				...Object.fromEntries(this._ranges.entries()),
+				...Object.fromEntries(this.ranges.entries().map(([k, v]) => [k, v.toJSON()]))
+			},
 			domainType: this.domain.domainType,
 			parameters: this.parameters
 				.entries()
@@ -245,7 +245,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 			.entries()
 			.toArray()
 			.filter(([, size]) => size > 0)
-			.sort(([, a], [, b]) => b - a);
+			.sort(([, a], [, b]) => a - b);
 		return new Map(sorted);
 	}
 

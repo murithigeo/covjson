@@ -23,35 +23,35 @@
 	import preloads from '#lib/site/data.ts';
 	import { FillLayer, LineLayer, SymbolLayer } from 'svelte-maplibre';
 	import type { MapLayerMouseEvent, MapLayerTouchEvent } from 'maplibre-gl';
-
+	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	const source = 'sample-data';
 	const variant = 'secondary';
 
-	let data = $state<MaplibrePluginOptions['data']>(preloads['Grid Tiled']);
+	let data = $state<MaplibrePluginOptions['data']>(preloads['Profile']);
 	let _data = $state<CoverageCollection>(
 		new CoverageCollection({ type: 'CoverageCollection', coverages: [] })
 	);
 	const handleClick = (plugin: MaplibrePlugin, e: MapLayerMouseEvent | MapLayerTouchEvent) => {
 		_data = plugin.queryMapEvent(e);
-		console.log(_data);
+		
 	};
+
+	const docLinks=[{}]
 </script>
 
 <div
-	class="mx-auto grid grid-cols-1 gap-2 space-y-2 p-3 **:data-[slot=card]:max-w-md md:grid-cols-2 [&_a]:font-medium [&_a]:underline"
+	class="mx-auto grid gap-2 space-y-2 p-3 **:data-[slot=card]:max-w-lg [&_a]:font-medium [&_a]:underline"
 >
-	<div
-		class="col-span-2 row-span-1 grid h-full w-full grid-cols-1 gap-2 md:grid-cols-2"
-		id="playground"
-	>
-		<div class="h-full w-full">
+	<div class="grid w-full" id="playground">
+		<div class="h-75 w-full">
 			<Maplibre>
 				<Source bind:data onData={(coll) => (_data = coll)} id={source} buffer={10}>
 					{#snippet children({ source: sourceLayer })}
 						<FillLayer
 							id="polygon-based-coverages"
 							{source}
-							onclick={(e) => handleClick(sourceLayer, e)}
+							onclick={(e) => handleClick(sourceLayer, e.event)}
 							filter={[
 								'in',
 								['get', 'domainType'],
@@ -65,14 +65,14 @@
 						<LineLayer
 							{source}
 							id="line-based-coverages"
-							onclick={(e) => handleClick(sourceLayer, e)}
+							onclick={(e) => handleClick(sourceLayer, e.event)}
 							filter={['in', ['get', 'domainType'], ['literal', ['Grid', 'Section', 'Trajectory']]]}
 							paint={{ 'line-color': 'black', 'line-width': 0.4 }}
 						/>
 						<SymbolLayer
 							id="point-based-coverages"
 							{source}
-							onclick={(e) => handleClick(sourceLayer, e)}
+							onclick={(e) => handleClick(sourceLayer, e.event)}
 							layout={{ 'icon-image': 'bulldozer' }}
 							filter={[
 								'in',
@@ -97,7 +97,13 @@
 		</div>
 		<CollectionComponent data={_data} />
 	</div>
-
+	<div class="w-full items-center">
+		<ButtonGroup.Root>
+			{#each ['domain', 'range', 'coverage-collection', 'coverage', 'i18n', ''] as ref, i (i)}
+				<Button href={`#${ref}`} variant="outline" class="capitalize">{ref}</Button>
+			{/each}
+		</ButtonGroup.Root>
+	</div>
 	<Card.Root id="domain">
 		<Card.Header>
 			<Card.Title>Domain</Card.Title>

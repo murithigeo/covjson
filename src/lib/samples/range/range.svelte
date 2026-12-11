@@ -7,4 +7,4 @@
 	const domain = getDomain<Grid>(domainobject);
 </script>
 
-<Range {data} key="FOO" resolver={(an, i) => domain.resolveAxisIndex(an, i)} />
+<Range {data} key="FOO" resolver={(an, i) => domain.resolveAxisIdx(an, i, false)} />

@@ -23,7 +23,7 @@ abstract class Base<D extends PointD | PSeriesD | VertProfDomain> extends BaseDo
 			case 'z':
 				value = this.axes[axis] && denormalizeNumAxis(this.axes[axis]).values.at(i);
 		}
-		return this.format(axis, value);
+		return value;
 	}
 	_reproject(referencing: Referencing): this {
 		[this.axes.x.values[0], this.axes.y.values[0]] = referencing.crs([

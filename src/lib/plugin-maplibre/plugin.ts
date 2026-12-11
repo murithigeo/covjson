@@ -74,10 +74,13 @@ export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 			.filter((d) => !isNull(d.properties))
 			.map(({ properties }) => properties!.uuid as string);
 		if (point instanceof LngLat) point = point.wrap().toArray();
-		const collection = this._coveragecollection.clone();
-		collection.coverages = this._coveragecollection.coverages
+		const collection = new CoverageCollection({ type: 'CoverageCollection', coverages: [] });
+		collection.parameters = this._coveragecollection.parameters;
+		collection.parameterGroups = this._coveragecollection.parameterGroups;
+
+		this._coveragecollection.coverages
 			.filter((cov) => featureIds.includes(cov.uuid))
-			.map((cov) => cov.calculateIndices(point));
+			.forEach((cov) => collection.addCoverage(cov.calculateIndices(point)));
 		return collection;
 	}
 
@@ -157,7 +160,7 @@ export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 					if (typeof update.newDomain === 'string') {
 						update.newDomain = await load<D>(update.newDomain);
 					}
-					if (!('clone' in update.newDomain)) {
+					if (!('__' in update.newDomain)) {
 						update.newDomain = getDomain(update.newDomain);
 					}
 					cov.domain = update.newDomain as InferDomainClass<D>;

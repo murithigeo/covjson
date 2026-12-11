@@ -4,12 +4,13 @@ import type { Indices, Template } from './types';
 import type { BBox } from 'geojson';
 import { bboxToPolygon, getLdContext } from './utils.ts';
 
-export abstract class Base<T> implements Template {
+export abstract class Base<T> implements Template<T> {
 	__ = true;
 	_properties: Record<string, unknown>;
-	constructor(properties: Template['_properties']) {
+	constructor(properties: Template<T>['_properties']) {
 		this._properties = properties;
 	}
+	abstract args(): T;
 	get '@context'() {
 		return getLdContext(this._properties);
 	}

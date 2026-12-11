@@ -16,8 +16,7 @@ export abstract class BasePolygon<
 	T extends PolygonDomain | PolySeriesD | MP | MPs
 > extends BaseDomain<T> {
 	resolveAxisIndex(axis: 'composite' | 'z', i: number) {
-		const value = this.axes[axis]?.values.at(i);
-		return this.format(axis, value);
+		return this.axes[axis]?.values.at(i);
 	}
 	get axesSize(): Map<keyof T['axes'], number> {
 		return new Map()

@@ -14,10 +14,10 @@
 	let description = $derived(data.description);
 
 	let title = $derived.by(() => {
-		if (data.id) return { tag: undefined, value: data.id };
+		if (data.id) return { lang: undefined, value: data.id };
 		if (label.size) return label.query()!;
 		return {
-			tag: undefined,
+			lang: undefined,
 			value: '--'
 		};
 	});
@@ -26,17 +26,16 @@
 <div class={cn('flex flex-col space-y-2', className)}>
 	<Item.Root>
 		<Item.Content>
-			<Item.Title lang={title.tag}>
+			<Item.Title lang={title.lang}>
 				{#if URL.canParse(title.value)}
 					<a href={title.value} class="flex w-full flex-wrap underline">{title.value}</a>
 				{:else}
 					{title.value}
 				{/if}
 			</Item.Title>
-			{#if description.size}
-				<Item.Description lang={description.query()?.tag}
-					>{description.query()?.value}</Item.Description
-				>
+			{@const desc = description.query()};
+			{#if desc}
+				<Item.Description lang={desc.lang}>{desc.value}</Item.Description>
 			{/if}
 		</Item.Content>
 	</Item.Root>
