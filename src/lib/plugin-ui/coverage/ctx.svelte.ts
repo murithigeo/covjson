@@ -1,13 +1,15 @@
 import type { Coverage } from '#lib/core/coverage.ts';
-import { getContext, hasContext, onDestroy, setContext } from 'svelte';
+import { getContext, hasContext, onDestroy, onMount, setContext } from 'svelte';
 import type {
 	Axis,
 	ChartDimension,
+	Color,
 	Colors,
 	CoverageProps,
 	Formatters,
 	ParameterColor,
-	RangeStatistics
+	RangeStatistics,
+	Theme
 } from '../types';
 import {
 	axisOptionsToList,
@@ -22,14 +24,16 @@ import {
 } from '#lib/core/index.ts';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { getCollectionCtx, hasCollectionCtx } from '../collection/ctx.svelte';
+import { defaultColor } from './constants';
+import { isDark } from '../css/css.svelte';
 
 export class CoverageContext {
+	theme = $state<Theme>('light');
+	defaultColor = $derived(defaultColor[this.theme]);
 	collectionCtx = $derived(hasCollectionCtx() ? getCollectionCtx() : undefined);
 	coverage = $state<Coverage>();
 	formatters?: Formatters;
 	indices = $derived(new SvelteMap(this.coverage?.indices));
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	stats_hooks = new Map<string, boolean>();
 	selected = new SvelteSet<string>();
 	rangeIds = $derived(this.coverage?.rangeIds || []);
 	flatRangeIds = $derived(this.rangeIds.map((k) => getFlatKey(k)));
@@ -49,9 +53,14 @@ export class CoverageContext {
 			this.axisNames
 		)
 	);
+	chartColor = $derived(this.getChartColors(this.theme, this.colors));
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	resolutionCache = new Map<string, ReturnType<Coverage['resolveAxisIndex']>>();
 	constructor() {
+		onMount(() => {
+			this._setTheme(isDark());
+			const observer=new MutationObserver(())
+		});
 		$effect(() => {
 			const controller = new AbortController();
 			this.coverage
@@ -63,12 +72,7 @@ export class CoverageContext {
 				})
 				.then((rows) => this.updateCache(rows));
 		});
-		$effect(() => {
-			for (const rangeId of this.rangeIds) {
-				if (this.colors.has(rangeId)) continue;
-				this.colors.set(rangeId, { default: 'black' });
-			}
-		});
+
 		onDestroy(() => {
 			this.coverage = undefined;
 			this.axisNames.clear();
@@ -95,6 +99,9 @@ export class CoverageContext {
 		return value;
 	}
 
+	_setTheme(dark: boolean) {
+		this.theme = dark ? 'dark' : 'light';
+	}
 	defaultAxesConfigs(coverage: Coverage): Required<Pick<CoverageProps, 'axisNames' | 'config'>> {
 		const config: CoverageProps['config'] = {};
 		const axisNames: CoverageProps['axisNames'] = {};
@@ -218,7 +225,7 @@ export class CoverageContext {
 		}
 	}
 	updateColor(id: string, colors?: ParameterColor) {
-		if (!colors) colors = { default: 'black dark:white' };
+		if (!colors) colors = { default: defaultColor };
 		this.colors.set(id, { ...colors, ...(this.colors.get(id) || {}) });
 	}
 	setConfig(opts: Pick<CoverageProps, 'axisNames' | 'config'> & { coverage: Coverage }) {
@@ -250,6 +257,18 @@ export class CoverageContext {
 		if (isNull(val)) return 'NULL';
 		if (typeof val === 'string') return val;
 		return this.coverage?.parameters.get(id)?.unit?.format(val) ?? val.toString();
+	}
+
+	getChartColors(theme: typeof this.theme, colors: SvelteMap<string, ParameterColor>) {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const cols = new Map<string, ParameterColor<string>>();
+		const getColor = (color: Color) => (typeof color === 'string' ? color : color[theme]);
+		for (const [paramId, color] of colors) {
+			const color_ = Object.entries(color).map(([id, color]) => [id, getColor(color)]);
+			cols.set(paramId, Object.fromEntries(color_));
+		}
+
+		return cols;
 	}
 }
 

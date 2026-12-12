@@ -12,7 +12,6 @@
 	import i18nSamples from '#lib/samples/i18n/index.ts';
 	import pGroupSamples from '#lib/samples/parameter-group/index.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
-	import { Streamdown } from 'svelte-streamdown';
 	import type { Sample } from '../lib/samples';
 	import MarkdownToCode from '#lib/site/MarkdownToCode.svelte';
 	import CollectionComponent from '#lib/plugin-ui/collection/coverage-collection.svelte';
@@ -34,15 +33,20 @@
 	);
 	const handleClick = (plugin: MaplibrePlugin, e: MapLayerMouseEvent | MapLayerTouchEvent) => {
 		_data = plugin.queryMapEvent(e);
-		
 	};
 
-	const docLinks=[{}]
+	const docLinks = {
+		domain: 'Domain',
+		i18n: 'Internationalization/I18N',
+		range: 'NdArray/TiledNdArray',
+		coverage: 'Coverage',
+		'coverage-collection': 'CoverageCollection',
+		parameter: 'Parameter',
+		'parameter-group': 'ParameterGroup'
+	};
 </script>
 
-<div
-	class="mx-auto grid gap-2 space-y-2 p-3 **:data-[slot=card]:max-w-lg [&_a]:font-medium [&_a]:underline"
->
+<div class="mx-auto grid max-w-2xl gap-2 space-y-2 p-3 [&_a]:font-medium [&_a]:underline">
 	<div class="grid w-full" id="playground">
 		<div class="h-75 w-full">
 			<Maplibre>
@@ -97,12 +101,12 @@
 		</div>
 		<CollectionComponent data={_data} />
 	</div>
-	<div class="w-full items-center">
-		<ButtonGroup.Root>
-			{#each ['domain', 'range', 'coverage-collection', 'coverage', 'i18n', ''] as ref, i (i)}
-				<Button href={`#${ref}`} variant="outline" class="capitalize">{ref}</Button>
-			{/each}
-		</ButtonGroup.Root>
+	<div class="flex flex-row flex-wrap justify-center space-y-2 space-x-3">
+		{#each Object.entries(docLinks) as [ref, title], i (i)}
+			<Button href={`#${ref}`} variant="outline" class="rounded capitalize" size="sm"
+				>{title}</Button
+			>
+		{/each}
 	</div>
 	<Card.Root id="domain">
 		<Card.Header>
@@ -303,13 +307,6 @@
 {#snippet RenderSample(sample: Sample, key: string)}
 	{#if typeof sample.code === 'function'}
 		<sample.code />
-	{:else if sample.lang === 'md'}
-		<Streamdown
-			content={sample.code}
-			controls={false}
-			components={{ code: MarkdownToCode }}
-			renderHtml
-		/>
 	{:else}
 		<CodeSnippet {...sample} title={sample.title || key} />
 	{/if}

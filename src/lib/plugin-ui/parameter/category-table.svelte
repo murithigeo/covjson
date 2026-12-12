@@ -6,7 +6,7 @@
 
 	interface Props {
 		data: Category[];
-		color?: ParameterColor;
+		color?: ParameterColor<string>;
 		/**
 		 * The count of each category
 		 */

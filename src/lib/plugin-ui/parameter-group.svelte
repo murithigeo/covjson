@@ -7,7 +7,7 @@
 	import { ParameterGroup } from '#lib/core/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
-	import Css from './css.svelte';
+	import Css from './css/css.svelte';
 
 	interface Props {
 		data: ParameterGroup | CoverageJSON.ParameterGroup;

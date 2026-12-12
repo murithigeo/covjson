@@ -3,12 +3,13 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { defaultChartPadding, LineChart, type LineChartProps } from 'layerchart';
 	import * as Chart from '#lib/components/ui/chart/index.js';
-	import type { Axis, ChartDimension, DataViewProps } from '../types.js';
+	import type { ChartDimension, DataViewProps } from '../types.js';
 	import Range from '#lib/plugin-ui/range.svelte';
 	import Tooltip from './tooltip.svelte';
 	import { scaleOrdinal } from 'd3-scale';
 	import Parameter from '../parameter/parameter.svelte';
 	import { getCovCtx } from './ctx.svelte.js';
+	import { AxisLabels } from './constants';
 </script>
 
 <script lang="ts">
@@ -22,7 +23,7 @@
 	let stats = $derived(ctx.stats.get(key));
 	let stringy = $derived(stats?.['data-type'] === 'string');
 
-	let color = $derived(ctx.colors.get(key) || { default: 'black' });
+	let color = $derived(ctx.chartColor.get(key));
 	let totalSize = $derived(stats?.totalSize);
 	let config = $derived(ctx.config);
 	let _key = $derived(getFlatKey(key));
@@ -32,13 +33,13 @@
 		return ctx.resolve(axis, d[axis] ?? 0, true);
 	};
 
-	function getChartSeries(data: DataRow[], series?: Axis): LineChartProps<DataRow>['series'] {
+	function getChartSeries(data: DataRow[]): LineChartProps<DataRow>['series'] {
 		if (!series) {
 			return [
 				{
 					key: _key,
 					label: parameter?.label.query()?.value || key,
-					color: color.default,
+					color: color?.default,
 					data
 				}
 			];
@@ -56,11 +57,11 @@
 			data: bySeries[idx] || [],
 			key: String(idx),
 			label: getLabel(idx),
-			color: color.default
+			color: color?.default
 		}));
 	}
 
-	let chartSeries = $derived(getChartSeries(ctx.chartData, series));
+	let chartSeries = $derived(getChartSeries(ctx.chartData));
 	let axisLabels = $derived.by(() => {
 		const entries = ctx.referencing?.csAxes
 			.entries()
@@ -68,12 +69,14 @@
 		if (!entries) return undefined;
 		return Object.fromEntries(entries);
 	});
+
+	let data = $derived([...ctx.data.values()]);
 </script>
 
 <Tabs.Root bind:value={view}>
 	<Tabs.Content value="table">
 		<Range
-			data={ctx.data.values().toArray()}
+			{data}
 			{key}
 			{categoric}
 			{totalSize}
@@ -93,26 +96,34 @@
 					y={_key}
 					yNice
 					brush
+					rule
+					grid
 					transform={{ mode: 'domain', axis: 'both' }}
+					tooltipContext={{ mode: 'bisect-x' }}
 					points={{ r: 4 }}
 					highlight={{ lines: { stroke: 'stroke-4' }, points: { r: 6 }, axis: 'both' }}
 					padding={defaultChartPadding({ legend: true })}
 					c="{_key}:cat"
 					cScale={scaleOrdinal()}
-					cRange={[
-						...(categories?.map(({ id }) => color[id] ?? color.default) || []),
-						color.default
-					]}
+					cRange={[...(categories?.map(({ id }) => color?.[id]) || []), color?.default].map((v) =>
+						isUndefined(v) ? ctx.defaultColor : v
+					)}
 					cDomain={[...(categories?.map(({ id }) => id) || []), null]}
 					props={{
 						xAxis: {
 							get label() {
-								const x = ctx.config.get('x');
+								let x = ctx.config.get('x');
 								if (!x) return undefined;
-								if (x === 'composite') return 'Datetime';
+								let label: string = AxisLabels[x];
+
 								const csAxis = ctx.referencing?.csAxes.get(x);
-								if (!csAxis) return x;
-								return csAxis.name.query()?.value ?? x;
+								if (!csAxis) return label;
+
+								const name = csAxis.name.query()?.value;
+								if (name) label = name;
+								const unit = csAxis.unit.symbol?.value;
+								if (!unit) return name;
+								return `${label} (${unit})`;
 							}
 						},
 						yAxis: {
@@ -136,7 +147,7 @@
 			</Chart.Container>
 		{:else}
 			<Range
-				data={ctx.data.values().toArray()}
+				{data}
 				{key}
 				{categoric}
 				{totalSize}

@@ -80,8 +80,11 @@
 						value,
 						category: row[`${key}:cat`],
 						get color() {
-							const color = ctx.colors.get(key)!;
-							return (this.category && color[this.category]) || color.default;
+							const color = ctx.chartColor.get(key);
+							let col: string | undefined = undefined;
+							if (this.category) col = color?.[this.category];
+							if (!col) col = ctx.defaultColor;
+							return col;
 						}
 					};
 				})

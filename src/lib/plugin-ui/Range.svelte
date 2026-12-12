@@ -5,7 +5,7 @@
 </script>
 
 <script lang="ts">
-	import Css from './css.svelte';
+	import Css from './css/css.svelte';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import {
 		cartesianProduct,

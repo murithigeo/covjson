@@ -73,14 +73,15 @@ export interface Formatters {
  * An object to customize the color of chart splines
  */
 export type Colors = Record<string, ParameterColor>;
+export type Color = Record<Mode, string> | string;
 
-interface ParameterColor {
+interface ParameterColor<T extends string | object = string | object> {
 	/**
 	 * The default color
 	 * If the parameter is categorical, it will be used as fallback
 	 */
-	default: string;
-	[x: string]: string;
+	default: Extract<Color, T>;
+	[x: string]: Extract<Color, T>;
 }
 
 /**
@@ -157,3 +158,5 @@ export interface TooltipProps {
 export type ExtendedAxisResolver = (
 	...args: Parameters<AxisResolver>
 ) => ReturnType<AxisResolver> | CustomDate;
+
+export type Theme = 'light' | 'dark';

@@ -1,7 +1,23 @@
+<script lang="ts" module>
+	/**
+	 * Does not support SSR
+	 */
+	export function isDark(): boolean {
+		const root = document.documentElement;
+
+		if (root.classList.contains('dark') || root.dataset.theme === 'dark') return true;
+		if (root.classList.contains('light') || root.dataset.theme === 'light') return false;
+
+		return window.matchMedia('(prefers-color-scheme: dark').matches;
+	}
+</script>
+
 <script lang="ts">
 	import css from '#app.css?inline';
 	import { onMount } from 'svelte';
 	let id = 'covjson-stylesheet';
+
+	let { host }: { host: HTMLElement | undefined } = $props();
 	onMount(() => {
 		if (document.getElementById('covjson-stylesheet')) return;
 		const style = document.createElement('style');
@@ -11,24 +27,12 @@
 			...(css.match(/@font-face\s*\{[^}]*\}/g) ?? [])
 		].join('\n');
 		document.head.append(style);
+		syncTheme(host);
 	});
-
-	let { host }: { host: HTMLElement | undefined } = $props();
-	onMount(() => syncTheme(host));
 	function syncTheme(host?: HTMLElement): () => void {
 		if (!host) return () => {};
 		const root = document.documentElement;
 		const mq = matchMedia('(prefers-color-scheme: dark)');
-
-		const isDark = (): boolean => {
-			const forced = host.getAttribute('theme');
-			if (forced === 'dark' || forced === 'light') return forced === 'dark';
-
-			if (root.classList.contains('dark') || root.dataset.theme === 'dark') return true;
-			if (root.classList.contains('light') || root.dataset.theme === 'light') return false;
-
-			return mq.matches;
-		};
 
 		const apply = () => host.classList.toggle('dark', isDark());
 

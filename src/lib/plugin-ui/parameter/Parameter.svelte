@@ -13,12 +13,12 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import Colour from '../common/colour-swatch.svelte';
 	import type { RangeStatistics, ParameterColor } from '../types';
-	import Css from '../css.svelte';
+	import Css from '../css/css.svelte';
 
 	interface Props {
 		data: Parameter | ReturnType<Parameter['toJSON']>;
 		stats?: RangeStatistics;
-		color?: ParameterColor;
+		color?: ParameterColor<string>;
 		showTitle?: boolean;
 		key?: string;
 	}

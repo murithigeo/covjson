@@ -14,7 +14,7 @@ export const Labels = {
 } as const;
 export interface CodeSample {
 	code: string; // The code itself // Or the SvelteComponent to render directly
-	lang: 'ts' | 'html' | 'svelte' | 'md' | 'json5';
+	lang: 'ts' | 'html' | 'svelte'| 'json5';
 	file?: string;
 	startLine?: number;
 	download?: string;

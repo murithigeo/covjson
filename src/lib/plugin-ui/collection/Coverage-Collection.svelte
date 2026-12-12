@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { CoverageCollection } from '../../core';
-	import Css from '../css.svelte';
+	import Css from '../css/css.svelte';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as Accordion from '#lib/components/ui/accordion/index.ts';
 	import Parameter from '../parameter/parameter.svelte';
@@ -16,7 +16,7 @@
 		data: CoverageCollection | ReturnType<CoverageCollection['toJSON']>;
 	}
 
-	let { data,  }: Props = $props();
+	let { data }: Props = $props();
 	const ctx = setCollectionCtx();
 	let collection = $derived.by(() => {
 		if ('__' in data) return data;
@@ -69,7 +69,6 @@
 					{#each ctx.coverages as coverage (coverage.uuid)}
 						<Coverage
 							{coverage}
-							{axisNames}
 							colors={Object.fromEntries(ctx.colors)}
 							show={{ parameters: false, parameterGroups: true }}
 						/>

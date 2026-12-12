@@ -18,7 +18,7 @@
 	import { setCovCtx } from './ctx.svelte.js';
 	import { Coverage } from '../../core/index.js';
 	import JsonldContext from '../common/jsonld-context.svelte';
-	import Css from '../css.svelte';
+	import Css from '../css/css.svelte';
 
 	let {
 		coverage: cov,
