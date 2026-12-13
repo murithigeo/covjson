@@ -8,26 +8,19 @@ import type {
 	CategoryEncoding as CatEncoding
 } from 'coveragejson';
 import { isNull, isUndefined } from './domain/utils.ts';
-import type { EdrParameterProperties, Template } from './types.ts';
-import { getLdContext } from './utils.ts';
+import type { EdrParameterProperties } from './types.ts';
+import Template from './template';
 
-abstract class Metadata<T> implements Template<T> {
-	_properties: Record<string, unknown>;
-	__ = true;
-	constructor(properties: Record<string, unknown>) {
-		this._properties = properties;
+abstract class Metadata<
+	T,
+	O extends Record<string, unknown> = Record<string, unknown>
+> extends Template<T, O> {
+	constructor(properties: O) {
+		super(properties);
 	}
-	abstract toJSON(): T;
 	abstract label?: I18N;
 	abstract description?: I18N;
 	abstract id?: string;
-	get ['@context']() {
-		return getLdContext(this._properties);
-	}
-	toString(): string {
-		return JSON.stringify(this.toJSON());
-	}
-	abstract args(): T;
 }
 
 export class I18N extends Map<string, string> {
@@ -75,7 +68,7 @@ export class I18N extends Map<string, string> {
 	}
 }
 
-export class Parameter extends Metadata<PR & EdrParameterProperties> {
+export class Parameter extends Metadata<PR, EdrParameterProperties> {
 	type: 'Parameter';
 	label: I18N;
 	description: I18N;
@@ -84,7 +77,6 @@ export class Parameter extends Metadata<PR & EdrParameterProperties> {
 	key: string;
 	unit: Unit | undefined;
 	categoryEncoding?: CategoryEncoding;
-	declare _properties: EdrParameterProperties & Record<string, unknown>;
 
 	constructor(pr: PR | ReturnType<Parameter['toJSON']>, key?: string) {
 		const {
@@ -106,24 +98,20 @@ export class Parameter extends Metadata<PR & EdrParameterProperties> {
 		if (unit) this.unit = new Unit(unit);
 		if (categoryEncoding) this.categoryEncoding = new CategoryEncoding(categoryEncoding);
 		this.observedProperty = new ObservedProperty(observedProperty, this.categoryEncoding);
-		this._properties = properties;
 	}
 
-	args(): PR & EdrParameterProperties {
-		return {
+	toJSON(ssr = true): PR & EdrParameterProperties & { key: string | undefined } {
+		const doc: PR & EdrParameterProperties & { key: string | undefined } = {
 			type: this.type,
 			observedProperty: this.observedProperty?.toJSON(),
 			unit: this.observedProperty.categories ? undefined : this.unit?.toJSON(),
 			label: this.label.size ? this.label.toJSON() : undefined,
 			description: this.description.size ? this.description.toJSON() : undefined,
-			categoryEncoding: this.categoryEncoding?.toJSON()
+			categoryEncoding: this.categoryEncoding?.toJSON(),
+			key: this.key
 		};
-	}
-	toJSON(): PR & EdrParameterProperties & { key: string | undefined } {
-		return {
-			...{ key: this.key, ...this._properties },
-			...this.args()
-		};
+		if (!ssr) delete doc.key;
+		return doc;
 	}
 	/**
 	 *
@@ -177,9 +165,6 @@ export class ObservedProperty extends Metadata<Obs> {
 	}
 
 	toJSON(): Obs {
-		return this.args();
-	}
-	args(): Obs {
 		return {
 			...this._properties,
 			id: this.id,
@@ -199,7 +184,6 @@ export class Unit extends Metadata<U> {
 	symbol?: Symbol;
 	constructor(unit: U) {
 		const { id, ...props } = unit;
-
 		super(props);
 		if ('label' in unit) {
 			this.label = new I18N(unit.label);
@@ -212,9 +196,6 @@ export class Unit extends Metadata<U> {
 		}
 	}
 	toJSON(): CoverageJSON.Unit {
-		return this.args();
-	}
-	args(): U {
 		return {
 			...this._properties,
 			id: this.id,
@@ -245,9 +226,6 @@ export class Symbol extends Metadata<USymbol> {
 	}
 
 	toJSON(): USymbol {
-		return this.args();
-	}
-	args(): USymbol {
 		if (this.type || Object.keys(this._properties).length) {
 			return { ...this._properties, type: this.type, value: this.value };
 		}
@@ -280,10 +258,6 @@ export class ParameterGroup extends Metadata<CoverageJSON.ParameterGroup> {
 	}
 
 	toJSON(): CoverageJSON.ParameterGroup {
-		return this.args();
-	}
-
-	args() {
 		return {
 			...this._properties,
 			type: this.type,
@@ -308,9 +282,6 @@ export class Category extends Metadata<Cat> {
 		this.values = values;
 	}
 	toJSON(): Cat {
-		return this.args();
-	}
-	args(): Cat {
 		return {
 			...this._properties,
 			id: this.id,

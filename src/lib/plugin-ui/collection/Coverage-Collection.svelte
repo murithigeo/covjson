@@ -5,18 +5,21 @@
 	import * as Accordion from '#lib/components/ui/accordion/index.ts';
 	import Parameter from '../parameter/parameter.svelte';
 	import ParameterGroup from '../parameter-group.svelte';
-	import Coverage from '../coverage/coverage.svelte';
+	import Coverage, { type CoverageProps } from '../coverage/coverage.svelte';
 	import { setCollectionCtx } from './ctx.svelte';
+	import type { Config } from '../types';
+	import type { DomainTypes } from 'coveragejson';
 
 	/**
 	 * Checklist
 	 * How to receive updates without replacing whole array
 	 */
-	interface Props {
+	interface Props extends Pick<CoverageProps, 'colors' | 'axisNames'> {
 		data: CoverageCollection | ReturnType<CoverageCollection['toJSON']>;
+		config?: Record<NonNullable<DomainTypes>, Config>;
 	}
 
-	let { data }: Props = $props();
+	let { data, config, axisNames }: Props = $props();
 	const ctx = setCollectionCtx();
 	let collection = $derived.by(() => {
 		if ('__' in data) return data;
@@ -71,6 +74,8 @@
 							{coverage}
 							colors={Object.fromEntries(ctx.colors)}
 							show={{ parameters: false, parameterGroups: true }}
+							{axisNames}
+							config={coverage.domain.domainType && config?.[coverage.domain.domainType]}
 						/>
 					{/each}
 				</Accordion.Content>

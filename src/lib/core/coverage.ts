@@ -120,9 +120,6 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		return Coverage.resolve<T>(coverage).then((cov) => new Coverage(cov, options));
 	}
 
-	_normalize(): CRG<D> {
-		return this;
-	}
 	resolveAxisIndex(axisName: string, index: number, format: boolean) {
 		return this.domain.resolveAxisIdx(axisName as never, index, format);
 	}
@@ -160,31 +157,21 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		this.indices = this.queryIndices(ref);
 		return this;
 	}
-	args(): CRG<D> {
-		return {
-			type: 'Coverage',
-			domain: this.domain.args()
-		};
-	}
-	toJSON(normalize = true) {
-		return {
+
+	toJSON(ssr = true) {
+		const ranges: Ranges = Object.fromEntries(this._ranges.entries());
+		this.ranges.forEach((range, key) => (ranges[key] = range.toJSON(ssr) as NdArray));
+		const cov: CRG<D> = {
 			...this._properties,
-			type: this.type,
-			domain: this.domain.toJSON(normalize),
-			ranges: {
-				...Object.fromEntries(this._ranges.entries()),
-				...Object.fromEntries(this.ranges.entries().map(([k, v]) => [k, v.toJSON()]))
-			},
-			domainType: this.domain.domainType,
-			parameters: this.parameters
-				.entries()
-				.reduce(
-					(l: Record<string, CoverageJSON.Parameter>, r) => ({ ...l, [r[0]]: r[1].toJSON() }),
-					{}
-				),
-			parameterGroups: this.parameterGroups.length
-				? this.parameterGroups.map((v) => v.toJSON())
-				: undefined,
+			type: 'Coverage',
+			domain: this.domain.toJSON() as D,
+			ranges,
+			parameters: Object.fromEntries(this.parameters.entries().map(([k, p]) => [k, p.toJSON(ssr)])),
+			parameterGroups: this.parameterGroups.map((g) => g.toJSON())
+		};
+		if (!ssr) return cov;
+		return {
+			...cov,
 			indices: [...this.indices.entries()],
 			uuid: this.uuid,
 			options: this.options,
@@ -300,14 +287,17 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 			mapping.set(axisName, new Map([...indices].map((v, i) => [v, i])));
 		}
 		for (const [id, range] of this.ranges) {
-			const ndarr = new Range({
-				type: 'NdArray',
-				shape: entries.map(([, v]) => v.size),
-				axisNames: entries.map(([an]) => an),
-				dataType: range.dataType,
+			const ndarr = new Range(
 				// @ts-expect-error doing the setting manually
-				values: []
-			});
+				{
+					type: 'NdArray',
+					shape: entries.map(([, v]) => v.size),
+					axisNames: entries.map(([an]) => an),
+					dataType: range.dataType,
+
+					values: []
+				}
+			);
 
 			for (const indices of product) {
 				const value = await range.get(indices, {});

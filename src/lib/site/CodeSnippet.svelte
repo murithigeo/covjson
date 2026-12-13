@@ -6,10 +6,8 @@
 	import type { CodeSample } from '../samples';
 	import { DownloadIcon, TextWrapIcon } from '@lucide/svelte';
 
-	interface Props extends WithRequiredProperty<CodeSample, 'title'> {
-		expanded?: boolean;
-	}
-	let { code, lang, file, startLine, title, expanded, download: content }: Props = $props();
+	type Props = WithRequiredProperty<CodeSample, 'title'> & {};
+	let { code, lang, file, startLine, title, download: content }: Props = $props();
 
 	let wrap = $state(true);
 	const lines = useHighlightedCode(
@@ -51,26 +49,9 @@
 			<CodeBlock.CopyButton value={code} />
 		</CodeBlock.Actions>
 	</CodeBlock.Header>
-	<CodeBlock.Content
-		{id}
-		{wrap}
-		lineNumbers
-		{startLine}
-		// class={expanded ? '' : 'max-h-64 scroll-fade-y overflow-y-hidden'}
-	>
+	<CodeBlock.Content {id} {wrap} lineNumbers {startLine}>
 		{#each lines.current as line, index (index)}
 			<CodeBlock.Line code={line} />
 		{/each}
 	</CodeBlock.Content>
-	<!-- <CodeBlock.Footer class="justify-center">
-		<Button
-			variant="ghost"
-			size="xs"
-			aria-expanded={expanded}
-			aria-controls={id}
-			onclick={() => (expanded = !expanded)}
-		>
-			{expanded ? 'Show less' : 'Show more'}
-		</Button>
-	</CodeBlock.Footer> -->
 </CodeBlock.Root>

@@ -94,10 +94,6 @@ abstract class Base<D extends PointD | PSeriesD | VertProfDomain> extends BaseDo
 }
 
 export class Point extends Base<PointD> {
-	_axesNormalize() {
-		return this.axes;
-	}
-
 	get geometry(): PointGeometry {
 		return {
 			type: 'Point',
@@ -107,9 +103,6 @@ export class Point extends Base<PointD> {
 }
 
 export class PointSeries extends Base<PSeriesD> {
-	_axesNormalize() {
-		return this.axes;
-	}
 	get geometry(): PointGeometry {
 		return {
 			type: 'Point',

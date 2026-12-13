@@ -33,7 +33,7 @@
 					{title.value}
 				{/if}
 			</Item.Title>
-			{@const desc = description.query()};
+			{@const desc = description.query()}
 			{#if desc}
 				<Item.Description lang={desc.lang}>{desc.value}</Item.Description>
 			{/if}

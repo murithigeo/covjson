@@ -1,19 +1,15 @@
 import { Referencing, type ReferencingOptions } from './referencing.ts';
 import type { ReferenceSystemConnection } from 'coveragejson';
-import type { Indices, Template } from './types';
+import type { Indices } from './types';
 import type { BBox } from 'geojson';
-import { bboxToPolygon, getLdContext } from './utils.ts';
+import { bboxToPolygon } from './utils.ts';
+import Template from './template';
 
-export abstract class Base<T> implements Template<T> {
-	__ = true;
-	_properties: Record<string, unknown>;
+export abstract class Base<T> extends Template<T> {
 	constructor(properties: Template<T>['_properties']) {
-		this._properties = properties;
+		super(properties);
 	}
-	abstract args(): T;
-	get '@context'() {
-		return getLdContext(this._properties);
-	}
+
 	abstract referencing: Referencing | undefined;
 
 	async reproject(referencing: Referencing | ReferenceSystemConnection[] | ReferencingOptions) {
@@ -27,11 +23,7 @@ export abstract class Base<T> implements Template<T> {
 	 * If you extend this class to reproject the domain, remember to overwrite the "referencing" property using the "connections" Referencing member to ensure that coordinates do not lose their anchors
 	 */
 	abstract _reproject(referencing: Referencing): this | Promise<this>;
-	abstract toJSON(normalize?: boolean): T & Record<string, unknown>;
-	toString(): string {
-		return JSON.stringify(this.toJSON());
-	}
-	abstract _normalize(): T;
+
 	/**
 	 * Returns a new instance of this class using return of the toJSON method
 	 * Useful for when you want a "unique" object especially when getting objects in different reprojections

@@ -6,8 +6,9 @@ import type {
 import { uriproj, load, toURI, proj4 } from '@murithigeo/uriproj';
 import { toGeoJsonCoordinate } from './domain/utils.ts';
 import { I18N, Unit } from './parameters.ts';
-import type { CoordinateSystemAxis, Template } from './types';
+import type { CoordinateSystemAxis } from './types';
 import { getLdContext } from './utils.ts';
+import type Template from './template';
 
 export const CRS84 = toURI('OGC:CRS84');
 
@@ -24,7 +25,7 @@ export const CRS84 = toURI('OGC:CRS84');
  * @todo z can be reprojected if and only if the definition is in spatialreferenc.org or if the user passes a function to handle it
  */
 
-export class Referencing extends Array<RSC> implements Converters, Template {
+export class Referencing extends Array<RSC> implements Converters, Template<Array<RSC>> {
 	__ = true;
 	csAxes: Map<string, CsAxis>;
 	crs: (position: Position2D) => Position2D;

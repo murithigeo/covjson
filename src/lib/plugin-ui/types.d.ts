@@ -1,7 +1,6 @@
 import type { Coverage } from '#lib/core/coverage.js';
 import type {
 	OnIndicesChange,
-	DataValue,
 	Indices,
 	EdrParameterProperties,
 	CustomDate,
@@ -10,6 +9,7 @@ import type {
 import type { Domain, LinearRing } from 'coveragejson';
 import type { ChartState } from 'layerchart';
 import type { AxisResolver } from '#lib/core/index.js';
+import type { Theme } from './css/utils.ts';
 
 export interface RangeStatistics extends Pick<EdrParameterProperties, 'data-type'> {
 	/**
@@ -38,6 +38,7 @@ export interface RangeStatistics extends Pick<EdrParameterProperties, 'data-type
 	totalSize: number;
 }
 export type Data = Array<DataRow>;
+
 /**
  * The currently highlighted data points
  */
@@ -49,31 +50,16 @@ export type ChartDimension = 'x' | 'fx' | 'fy' | 'series';
 export type Axis = 'x' | 'y' | 'composite' | 'z' | 't';
 
 /**
- *
+ * Polygons are very verbose which can result in undesirable layouts especially in tooltips
+ * So use this function to get a label for the Polygon
  */
-export interface Formatters {
-	/**
-	 * Format the value of a parameter
-	 * @param key The parameter name
-	 * @param val The value to format
-	 * If undefined is returned, the internal formatter is used
-	 */
-	value?: (key: string, val: DataValue) => string | undefined;
-	/**
-	 * Format an axis value
-	 * @param index the index of the ring within the composite axis values
-	 * @param ring The Polygon ring
-	 * @example (d,i,v)=>["Germany","Kenya"][i]
-	 */
-
-	polygonName?: (index: number, ring: LinearRing) => string;
-}
+export type GetPolygonLabel = (index: number, ring: LinearRing) => string;
 
 /**
- * An object to customize the color of chart splines
+ * An object to customize the color of chart splines and points
  */
 export type Colors = Record<string, ParameterColor>;
-export type Color = Record<Mode, string> | string;
+export type Color = Record<Theme, string> | string;
 
 interface ParameterColor<T extends string | object = string | object> {
 	/**
@@ -91,10 +77,6 @@ export type Config = Partial<Record<ChartDimension, Axis>>;
 
 export interface CoverageProps<D extends Domain = Domain> {
 	coverage: Coverage<D> | ReturnType<Coverage<D>['toJSON']>;
-
-	/**
-	 * Colors for the chart splines
-	 */
 	colors?: Colors;
 	/**
 	 * Callback to execute when the current Coverage indices change. Mostly when hovering over chart point
@@ -113,7 +95,7 @@ export interface CoverageProps<D extends Domain = Domain> {
 	 */
 	axisNames?: Record<string, Indices>;
 	config?: Config;
-	formatters?: Formatters;
+	getPolygonLabel?: GetPolygonLabel;
 
 	labels?: Partial<
 		Record<

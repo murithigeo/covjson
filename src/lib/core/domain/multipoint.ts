@@ -15,9 +15,6 @@ import type { GraduatedIndices, Indices } from '../types';
 import intersects from '@turf/boolean-intersects';
 import { axisOptionsToList } from '../utils.ts';
 abstract class Base<T extends MpD | MpsD> extends BaseDomain<T> {
-	_axesNormalize(): T['axes'] {
-		return this.axes;
-	}
 	resolveAxisIndex(axis: 'composite' | 't', i: number) {
 		const value = this.axes[axis]?.values.at(i);
 		if (!Array.isArray(value)) return value;

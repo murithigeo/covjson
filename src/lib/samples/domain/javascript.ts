@@ -41,18 +41,3 @@ subsettedDomain = domain.subset({
 if (subsettedDomain) {
 	// Do something with the subsetted domain
 }
-
-//!axesSize!//
-
-/**
- * The axesSize keeps track of how many values are in the domain
- * @example x=>10, y=>5, t=>2,z=>0
- */
-let axesSize = domain.axesSize;
-
-//!z!//
-
-/**
- * Returns an unsorted list of values in the `z` axis
- * @example z = []
- */

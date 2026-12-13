@@ -14,7 +14,6 @@
 	}
 	let { data: categories, color, frequencies }: Props = $props();
 	let showcolor = $derived(color && Object.keys(color).length > 1);
-	// const cellStyle = 'border break-all whitespace-normal';
 </script>
 
 <Table.Root class="table-auto [&_td]:break-all [&_td]:whitespace-normal [&_td,&_th]:border">

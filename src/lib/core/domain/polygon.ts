@@ -24,9 +24,7 @@ export abstract class BasePolygon<
 			.set('t', this.t.length)
 			.set('z', this.z.length);
 	}
-	_axesNormalize(): T['axes'] {
-		return this.axes;
-	}
+
 	_reproject(referencing: Referencing): this {
 		for (let oi = 0; oi < this.axes.composite.values.length; oi++) {
 			for (let ii = 0; ii < this.axes.composite.values[oi].length; ii++) {
@@ -96,10 +94,6 @@ export abstract class BasePolygon<
 }
 
 export class Polygon extends BasePolygon<PolygonDomain> {
-	_normalize(): PolygonDomain {
-		return this;
-	}
-
 	get geometry(): PolygonGeometry {
 		return {
 			type: 'Polygon',
@@ -109,10 +103,6 @@ export class Polygon extends BasePolygon<PolygonDomain> {
 }
 
 export class PolygonSeries extends BasePolygon<PolySeriesD> {
-	_normalize(): this {
-		return this;
-	}
-
 	get geometry(): PolygonGeometry {
 		return {
 			type: 'Polygon',
@@ -122,10 +112,6 @@ export class PolygonSeries extends BasePolygon<PolySeriesD> {
 }
 
 export class MultiPolygon extends BasePolygon<MP> {
-	_normalize(): this {
-		return this;
-	}
-
 	get geometry(): GeoJSON.MultiPolygon {
 		return {
 			type: 'MultiPolygon',

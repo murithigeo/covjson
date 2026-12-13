@@ -26,14 +26,14 @@
 		id,
 		axisNames,
 		config,
-		formatters,
+		getPolygonLabel,
 		labels = {},
 		onIndicesChange,
 		show = { parameters: true, parameterGroups: true }
 	}: CoverageProps<D> = $props();
 
 	let coverage = $derived.by(() => {
-		return '__' in cov ? cov : new Coverage(cov, cov.options);
+		return '__' in cov ? cov : new Coverage(cov);
 	});
 
 	const ctx = setCovCtx();
@@ -41,8 +41,9 @@
 	$effect(() => ctx.setConfig({ config, axisNames, coverage }));
 	$effect(() => ctx.setColors(colors));
 	$effect(() => {
-		ctx.formatters = formatters;
+		ctx.getPolygonLabel = getPolygonLabel;
 	});
+
 	let view = $state<View>('chart');
 	// svelte-ignore state_referenced_locally
 	let active = $state<string>(coverage.rangeIds[0]);

@@ -6,7 +6,7 @@ import type {
 	Color,
 	Colors,
 	CoverageProps,
-	Formatters,
+	GetPolygonLabel,
 	ParameterColor,
 	RangeStatistics,
 	Theme
@@ -25,14 +25,14 @@ import {
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { getCollectionCtx, hasCollectionCtx } from '../collection/ctx.svelte';
 import { defaultColor } from './constants';
-import { isDark } from '../css/css.svelte';
+import { themeWatch } from '../css/utils';
 
 export class CoverageContext {
 	theme = $state<Theme>('light');
 	defaultColor = $derived(defaultColor[this.theme]);
 	collectionCtx = $derived(hasCollectionCtx() ? getCollectionCtx() : undefined);
 	coverage = $state<Coverage>();
-	formatters?: Formatters;
+	getPolygonLabel?: GetPolygonLabel;
 	indices = $derived(new SvelteMap(this.coverage?.indices));
 	selected = new SvelteSet<string>();
 	rangeIds = $derived(this.coverage?.rangeIds || []);
@@ -57,10 +57,7 @@ export class CoverageContext {
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	resolutionCache = new Map<string, ReturnType<Coverage['resolveAxisIndex']>>();
 	constructor() {
-		onMount(() => {
-			this._setTheme(isDark());
-			const observer=new MutationObserver(())
-		});
+		onMount(() => themeWatch((th) => (this.theme = th)));
 		$effect(() => {
 			const controller = new AbortController();
 			this.coverage
@@ -82,7 +79,7 @@ export class CoverageContext {
 			this.tooltip = [];
 			this.colors.clear();
 			this.resolutionCache.clear();
-			this.formatters = undefined;
+			this.getPolygonLabel = undefined;
 			this.resolutionCache.clear();
 		});
 	}
@@ -90,7 +87,7 @@ export class CoverageContext {
 	resolve(axisName: Axis | string, idx: number, chart: boolean) {
 		const value = this.coverage?.resolveAxisIndex(axisName, idx, !chart);
 		if (Array.isArray(value)) {
-			return this.formatters?.polygonName?.(idx, value) || JSON.stringify(value, null, 2);
+			return this.getPolygonLabel?.(idx, value) || JSON.stringify(value, null, 2);
 		}
 		if (chart) {
 			if (typeof value === 'string' && axisName === 't') return new CustomDate(value);
@@ -99,9 +96,6 @@ export class CoverageContext {
 		return value;
 	}
 
-	_setTheme(dark: boolean) {
-		this.theme = dark ? 'dark' : 'light';
-	}
 	defaultAxesConfigs(coverage: Coverage): Required<Pick<CoverageProps, 'axisNames' | 'config'>> {
 		const config: CoverageProps['config'] = {};
 		const axisNames: CoverageProps['axisNames'] = {};

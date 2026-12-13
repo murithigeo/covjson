@@ -30,15 +30,6 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 		this.referencing = new Referencing(referencing);
 	}
 
-	args(): D {
-		return {
-			...this._properties,
-			type: this.type,
-			domainType: this.domainType,
-			axes: { ...this.axes },
-			referencing: this.referencing?.toJSON()
-		};
-	}
 	/**
 	 * An unsorted list of t values in the domain's axes
 	 */
@@ -56,18 +47,18 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	 * Note that this is a clone of the class's core deets
 	 */
 	toJSON(): D {
-		return { ...this._properties, ...this._normalize() };
-	}
-
-	_normalize(): D {
 		return {
-			type: 'Domain',
+			...this._properties,
+			type: this.type,
 			domainType: this.domainType,
 			axes: { ...this._axesNormalize() },
 			referencing: this.referencing?.toJSON()
 		} as D;
 	}
-	abstract _axesNormalize(): D['axes'];
+
+	_axesNormalize(): D['axes'] {
+		return this.axes;
+	}
 
 	/**
 	 * Get the geojson representation of the domain's "horizontal" values

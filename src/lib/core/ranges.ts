@@ -12,13 +12,11 @@ import { load } from './load.ts';
 import { assign } from 'ndarray-ops';
 import { cartesianProduct } from './utils.ts';
 import { TilesetNotFound } from './error.ts';
-import type { DataValue, QueryOptions, RangeIndices, RangeOptions, Template } from './types.ts';
+import type { DataValue, QueryOptions, RangeIndices, RangeOptions } from './types.ts';
 import { isNull } from './domain';
+import Template from './template';
 
-export class Range<T extends DataValue = DataValue> implements Template {
-	'@context': string | Record<string, unknown>;
-	_properties: Record<string, unknown>;
-	__ = true;
+export class Range<T extends DataValue = DataValue> extends Template<NdArray> {
 	dataType: 'string' | 'float' | 'integer';
 	type: 'NdArray' | 'TiledNdArray';
 	shape: number[];
@@ -30,14 +28,21 @@ export class Range<T extends DataValue = DataValue> implements Template {
 	tileSets?: TiledNdArray['tileSets'];
 	constructor(ndarr: NdArray | ReturnType<Range['toJSON']>, options: RangeOptions = {}) {
 		const { type, dataType, axisNames, ...props } = ndarr;
+		super(props);
 		this.type = type;
 		this._properties = props;
 		this.dataType = dataType;
 		this.axisNames = axisNames || [];
 		this.shape = this._shape(ndarr);
-		this.options = 'options' in props ? props.options : options;
+		if ('options' in props && typeof props.options === 'object' && props.options) {
+			options = props.options;
+		}
+		this.options = options;
 
-		this.totalSize = 'totalSize' in props ? props.totalSize : this._totalSize(this.shape);
+		this.totalSize =
+			'totalSize' in props && typeof props.totalSize === 'number'
+				? props.totalSize
+				: this._totalSize(this.shape);
 		//@ts-expect-error (don't prefill because of redundant checks on get)
 		this._ndarr = ndarray(new Array(this.totalSize).fill(Infinity), ndarr.shape);
 		if ('tileSets' in props) this.tileSets = props.tileSets;
@@ -49,28 +54,46 @@ export class Range<T extends DataValue = DataValue> implements Template {
 				shape: this.shape,
 				values: props.values,
 				axisNames: this.axisNames
-			});
+			} as ValuesNdArray<T>);
 		}
 	}
-	toString(): string {
-		return JSON.stringify(this.toJSON());
-	}
-	toJSON() {
-		return {
+
+	toJSON(ssr = true) {
+		const ssrProps = {
+			totalSize: this.totalSize,
+			values: [...this._ndarr.data],
+			options: this.options
+		};
+		const data = {
 			...this._properties,
 			type: this.type,
 			tileSets: this.tileSets,
-			// Cache what we have
-			values: [...this._ndarr.data],
 			dataType: this.dataType,
 			shape: this.shape,
-			axisNames: this.axisNames,
-			totalSize: this.totalSize,
-			options: this.options
+			axisNames: this.axisNames
 		};
+		if (ssr) return { ...data, ssrProps };
+		if (this.type === 'NdArray') {
+			return {
+				type: this.type,
+				dataType: this.dataType,
+				values: this.values,
+				axisNames: this.axisNames,
+				shape: this.shape
+			} as NumberNdArray | StringNdArray;
+		}
+		return {
+			...this._properties,
+			type: 'TiledNdArray',
+			dataType: this.dataType,
+			axisNames: this.axisNames,
+			shape: this.shape,
+			tileSets: this.tileSets!
+		} as TiledNdArray;
 	}
 
 	get values(): [T | null, ...(T | null)[]] {
+		//@ts-expect-error mismatch
 		return this._ndarr.data.map((v) => {
 			if (typeof v === 'string') return v;
 			if (Number.isFinite(v)) return v;
@@ -81,10 +104,11 @@ export class Range<T extends DataValue = DataValue> implements Template {
 		if (!shape.length) return 1;
 		return shape.reduce((l, r) => l * r);
 	}
-	_shape(ndarr: NdArray | ReturnType<Range['toJSON']>): number[] {
+	_shape(ndarr: NdArray | TiledNdArray | ReturnType<Range['toJSON']>): number[] {
 		if (ndarr.type === 'TiledNdArray') return ndarr.shape;
 		if (ndarr.shape) return ndarr.shape;
-		return [ndarr.values.length];
+		if ('values' in ndarr) return [ndarr.values.length];
+		return [0];
 	}
 	/**
 	 *

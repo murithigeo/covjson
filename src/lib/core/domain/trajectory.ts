@@ -13,9 +13,7 @@ export class Trajectory extends BaseDomain<TrajDomain> {
 		const entries = this.axes.composite.coordinates.map((coord, i) => [coord, value[i]] as const);
 		return Object.fromEntries(entries);
 	}
-	_axesNormalize() {
-		return this.axes;
-	}
+
 	_constraintsFromBbox({
 		polygon
 	}: {
@@ -42,9 +40,6 @@ export class Trajectory extends BaseDomain<TrajDomain> {
 		if (!composite.size) return undefined;
 		//@ts-expect-error ignore type collision
 		this.axes.composite.values = this.axes.composite.values.filter((_, i) => composite.has(i));
-		return this;
-	}
-	denormalize(): this {
 		return this;
 	}
 

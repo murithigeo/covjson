@@ -67,14 +67,12 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 			options
 		);
 	}
-	_normalize(): CovColl<D> {
-		return this;
-	}
 
 	async _reproject(referencing: Referencing): Promise<this> {
 		this.referencing = referencing;
 		for (let i = 0; i < this.coverages.length; i++) {
 			this.coverages[i] = await this.coverages[i].reproject(referencing);
+			delete this.coverages[i].domain.referencing;
 		}
 		return this;
 	}

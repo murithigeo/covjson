@@ -5,16 +5,16 @@ describe('I18N', () => {
 	describe('.query', () => {
 		const v = new I18N({ en: 'Test String', swa: 'Test String but in Swahili' });
 		it('Returns the k,v of the initiated locale', () => {
-			expect(v.query('swa')).toEqual({ tag: 'swa', value: 'Test String but in Swahili' });
+			expect(v.query('swa')).toEqual({ lang: 'swa', value: 'Test String but in Swahili' });
 		});
 		it('Returns the k/v of the specified locale if supplied', () => {
-			expect(v.query('en')).toEqual({ tag: 'en', value: 'Test String' });
+			expect(v.query('en')).toEqual({ lang: 'en', value: 'Test String' });
 		});
 		it('Returns the k/v of the first k/v if supplied locale is not found', () => {
-			expect(v.query('in')).toEqual({ tag: 'en', value: 'Test String' });
+			expect(v.query('in')).toEqual({ lang: 'en', value: 'Test String' });
 		});
 		it('Returns the k/v of the en member if supplied with granular locale but no such value exists', () => {
-			expect(v.query('en-KE')).toEqual({ tag: 'en', value: 'Test String' });
+			expect(v.query('en-KE')).toEqual({ lang: 'en', value: 'Test String' });
 		});
 	});
 
@@ -37,7 +37,7 @@ describe('I18N', () => {
 		const v = new I18N();
 		it('.register: persists the new members', () => {
 			expect(v.set('en', 'Randomgibberish').query('en')).toEqual({
-				tag: 'en',
+				lang: 'en',
 				value: 'Randomgibberish'
 			});
 		});

@@ -1,6 +1,5 @@
-import { type Samples, type Sample, Labels } from '../index';
+import { type Samples, Labels } from '../index';
 import svelte from './component.svelte?raw';
-import chartConfig from './chart-config.md?raw';
 import Coverage from './coverage.svelte';
 import { useVanilla, useHook, useLayout, useViteConfig, parseTsFile } from '../reusables';
 
@@ -21,12 +20,6 @@ export default {
 		parseTsFile(src.default, { file: './src/lib/core/coverage.ts', title: 'coverage' })
 	),
 	[Labels.sveltekit]: {
-		'Axes Config': {
-			code: chartConfig,
-			lang: 'md',
-			download: chartConfig,
-			title: 'config'
-		},
 		[Labels.component]: {
 			code: svelte,
 			lang: 'svelte',

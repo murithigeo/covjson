@@ -50,8 +50,11 @@ const divider = /^[ \t]*\/\/!\s*(.+?)\s*!\/\/[ \t]*$/gm;
 
 export const parseTsFile = (
 	src: typeof import('?raw') | string,
-	opts: Required<Pick<CodeSample, 'title' | 'file'>>
+	opts: Required<Pick<CodeSample, 'title' | 'file'>> & {
+		startSection?: string;
+	}
 ): Record<string, Sample> | TopLevelCodeSample => {
+	opts.startSection = opts.startSection ?? 'Loading';
 	if (typeof src === 'object') src = src.default;
 	src = src.replace(/\r\n?/g, '\n');
 	const dividers = [...src.matchAll(divider)];
@@ -67,7 +70,7 @@ export const parseTsFile = (
 	if (!dividers.length) return Loading;
 
 	const files: Record<string, CodeSample> = {
-		Loading: {
+		[opts.startSection]: {
 			code: src.slice(0, dividers.at(0)?.index ?? src.length).trim(),
 			lang: 'ts',
 			download: src,
