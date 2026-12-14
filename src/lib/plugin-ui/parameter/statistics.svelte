@@ -2,18 +2,9 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Badge, type BadgeVariant } from '#lib/components/ui/badge/index.js';
 	import { isUndefined, isNull } from '#lib/core/index.js';
-	import type { ClassValue } from 'clsx';
-	import { cn } from '#lib/utils.js';
 	import type { RangeStatistics } from '../types.js';
 
-	let {
-		min,
-		max,
-		median,
-		mean,
-		'data-type': dataType,
-		class: className
-	}: RangeStatistics & { class?: ClassValue } = $props();
+	let { min, max, median, mean, 'data-type': dataType }: RangeStatistics = $props();
 
 	const processStats = (v: number | string | null | undefined) => {
 		if (isUndefined(v) || isNull(v)) return 'NULL';
@@ -24,7 +15,7 @@
 	const variant: BadgeVariant = 'outline';
 </script>
 
-<div class={cn(className)}>
+<div class="grid grid-cols-2 gap-1">
 	<Label><Badge {variant}>min</Badge>{processStats(min)}</Label>
 	<Label><Badge {variant}>mean</Badge>{processStats(mean)}</Label>
 	<Label><Badge {variant}>max</Badge>{processStats(max)}</Label>

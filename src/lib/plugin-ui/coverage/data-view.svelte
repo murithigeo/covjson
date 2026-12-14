@@ -25,15 +25,21 @@
 
 	let color = $derived(ctx.chartColor.get(key));
 	let totalSize = $derived(stats?.totalSize);
-	let config = $derived(ctx.config);
 	let _key = $derived(getFlatKey(key));
-	const resolve = (dim: ChartDimension, d: DataRow) => {
-		const axis = config.get(dim);
-		if (!axis) return undefined;
-		return ctx.resolve(axis, d[axis] ?? 0, true);
-	};
+	let referencing = $derived(ctx.referencing);
 
-	function getChartSeries(data: DataRow[]): LineChartProps<DataRow>['series'] {
+	let labels = $derived.by(() => {
+		const entries = referencing?.csAxes
+			.entries()
+			.map(([k, v]) => [k, v.name.query()?.value ?? k] as const);
+		if (!entries) return undefined;
+		return Object.fromEntries(entries);
+	});
+
+	function getChartSeries(
+		data: DataRow[],
+		labels: Record<string, string> | undefined
+	): LineChartProps<DataRow>['series'] {
 		if (!series) {
 			return [
 				{
@@ -49,9 +55,9 @@
 
 		const bySeries = Object.groupBy(data, (i) => i[series]!);
 		const getLabel = (idx: number) => {
-			let val = ctx.resolve(series, idx, true) as string | CustomDate;
+			let val = ctx.resolve(series, idx, { format: false, chart: true }) as string | CustomDate;
 			if (val instanceof CustomDate) val = val.value;
-			return `${ctx.coverage?.referencing?.csAxes.get(series)?.name.query()?.value || series}=${val}`;
+			return `${labels?.[series] || series}=${val}`;
 		};
 		return seriesIdx.map((idx) => ({
 			data: bySeries[idx] || [],
@@ -61,16 +67,19 @@
 		}));
 	}
 
-	let chartSeries = $derived(getChartSeries(ctx.chartData));
-	let axisLabels = $derived.by(() => {
-		const entries = ctx.referencing?.csAxes
-			.entries()
-			.map(([k, v]) => [k, v.name.query()?.value ?? k] as const);
-		if (!entries) return undefined;
-		return Object.fromEntries(entries);
-	});
+	let chartSeries = $derived(getChartSeries(ctx.chartData, labels));
+	const getDim = (config: typeof ctx.config, dimension: ChartDimension) => {
+		const dim = config.get(dimension);
+		if (!dim) return undefined;
+		return `${dim}:val:chart`;
+	};
+	let x = $derived(getDim(ctx.config, 'x'));
+	let fx = $derived(getDim(ctx.config, 'fx'));
+	let fy = $derived(getDim(ctx.config, 'fy'));
 
-	let data = $derived([...ctx.data.values()]);
+	const data = $derived([...ctx.data.values()]);
+
+	const resolver = (d: DataRow, axisName: string) => d[`${axisName}:val:tooltip`];
 </script>
 
 <Tabs.Root bind:value={view}>
@@ -80,8 +89,8 @@
 			{key}
 			{categoric}
 			{totalSize}
-			resolver={(an, i) => ctx.resolve(an, i, false)}
-			labels={axisLabels}
+			{labels}
+			resolver={(d, an) => resolver(d, an)}
 			axesSize={Object.fromEntries(ctx.axesSize.entries())}
 		/>
 	</Tabs.Content>
@@ -90,9 +99,9 @@
 			<Chart.Container config={{}} class="border" id="chart-container">
 				<LineChart
 					series={chartSeries}
-					x={(d) => resolve('x', d)}
-					fx={(d) => resolve('fx', d)}
-					fy={(d) => resolve('fy', d)}
+					{x}
+					{fy}
+					{fx}
 					y={_key}
 					yNice
 					brush
@@ -115,8 +124,8 @@
 								let x = ctx.config.get('x');
 								if (!x) return undefined;
 								let label: string = AxisLabels[x];
-
-								const csAxis = ctx.referencing?.csAxes.get(x);
+								//TODO use labels instead
+								const csAxis = referencing?.csAxes.get(x);
 								if (!csAxis) return label;
 
 								const name = csAxis.name.query()?.value;
@@ -141,7 +150,7 @@
 					}}
 				>
 					{#snippet tooltip({ context })}
-						<Tooltip {context} active={key} {series} />
+						<Tooltip {context} active={key} {series} {labels} />
 					{/snippet}
 				</LineChart>
 			</Chart.Container>
@@ -151,8 +160,8 @@
 				{key}
 				{categoric}
 				{totalSize}
-				resolver={(an, i) => ctx.resolve(an, i, false)}
-				labels={axisLabels}
+				{labels}
+				resolver={(d, an) => resolver(d, an)}
 				axesSize={Object.fromEntries(ctx.axesSize.entries())}
 			/>
 		{/if}

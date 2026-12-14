@@ -52,7 +52,7 @@
 				<Accordion.Item value="stats">
 					<Accordion.Trigger>Statistics</Accordion.Trigger>
 					<Accordion.Content>
-						<Stats {...stats} class="grid grid-cols-2 gap-1" />
+						<Stats {...stats} />
 					</Accordion.Content>
 				</Accordion.Item>
 			{/if}

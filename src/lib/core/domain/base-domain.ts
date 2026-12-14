@@ -20,14 +20,14 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	type: D['type'];
 	domainType: D['domainType'];
 	axes: D['axes'];
-	referencing: Referencing | undefined;
+	referencing?: Referencing;
 	constructor(domain: D) {
 		const { type, domainType, axes, referencing, ...props } = domain;
 		super(props);
 		this.type = type;
 		this.domainType = domainType;
 		this.axes = axes;
-		this.referencing = new Referencing(referencing);
+		if (referencing) this.referencing = new Referencing(referencing);
 	}
 
 	/**
@@ -101,17 +101,17 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	}
 	abstract _applySubset(constraints: Map<string, Set<number>>): this | undefined;
 
-	resolveAxisIdx(axis: string, index: number, format: boolean) {
+	resolveAxisIdx(axis: string, index: number, format: boolean, referencing = this.referencing) {
 		const value = this.resolveAxisIndex(axis as keyof D['axes'], index);
 		if (!format) return value;
-		return this.format(axis as string, value);
+		return this.format(axis as string, value, referencing);
 	}
 	abstract resolveAxisIndex(axis: keyof D['axes'], i: number): AxisResult;
-	format(an: string, val: AxisResult): FormattedAxisResult {
+	format(an: string, val: AxisResult, referencing = this.referencing): FormattedAxisResult {
 		if (Array.isArray(val)) return val;
 		if (typeof val !== 'object') {
 			if (typeof val === 'number') {
-				val = this.referencing?.csAxes.get(an)?.unit.format(val) ?? val?.toString();
+				val = referencing?.csAxes.get(an)?.unit.format(val) ?? val?.toString();
 			}
 			return val;
 		}

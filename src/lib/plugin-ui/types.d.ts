@@ -4,7 +4,8 @@ import type {
 	Indices,
 	EdrParameterProperties,
 	CustomDate,
-	DataRow
+	DataRow,
+	Referencing
 } from '#lib/core/index.js';
 import type { Domain, LinearRing } from 'coveragejson';
 import type { ChartState } from 'layerchart';
@@ -76,8 +77,12 @@ interface ParameterColor<T extends string | object = string | object> {
 export type Config = Partial<Record<ChartDimension, Axis>>;
 
 export interface CoverageProps<D extends Domain = Domain> {
-	coverage: Coverage<D> | ReturnType<Coverage<D>['toJSON']>;
+	data: Coverage<D> | ReturnType<Coverage<D>['toJSON']>;
 	colors?: Colors;
+	/**
+	 * The referencing property from a CoverageCollection
+	 */
+	referencing?: Referencing;
 	/**
 	 * Callback to execute when the current Coverage indices change. Mostly when hovering over chart point
 	 */
@@ -135,9 +140,11 @@ export interface TooltipProps {
 	 * The current active parameter
 	 */
 	active: string;
+	labels: Partial<Record<string, string>> | undefined;
 }
 
 export type ExtendedAxisResolver = (
+	data: DataRow,
 	...args: Parameters<AxisResolver>
 ) => ReturnType<AxisResolver> | CustomDate;
 

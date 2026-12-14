@@ -2,12 +2,10 @@
 	import * as CodeBlock from '#lib/components/ui/code-block/index.ts';
 	import { useHighlightedCode } from '#lib/hooks/use-highlighted-code.svelte.ts';
 	import { Button } from '../components/ui/button';
-	import type { WithRequiredProperty } from '../core';
-	import type { CodeSample } from '../samples';
-	import { DownloadIcon, TextWrapIcon } from '@lucide/svelte';
+	import { TextWrapIcon } from '@lucide/svelte';
+	import type { Sample } from './samples';
 
-	type Props = WithRequiredProperty<CodeSample, 'title'> & {};
-	let { code, lang, file, startLine, title, download: content }: Props = $props();
+	let { code, lang, file }: Sample = $props();
 
 	let wrap = $state(true);
 	const lines = useHighlightedCode(
@@ -15,14 +13,6 @@
 		() => lang
 	);
 	let id = $props.id();
-	function download() {
-		const url = URL.createObjectURL(new Blob([content ?? ''], { type: 'text/plain' }));
-		const link = document.createElement('a');
-		link.href = url;
-		link.download = `${title}.${lang}`;
-		link.click();
-		URL.revokeObjectURL(url);
-	}
 </script>
 
 <CodeBlock.Root>
@@ -43,13 +33,11 @@
 			>
 				<TextWrapIcon />
 			</Button>
-			<Button variant="ghost" size="icon-xs" aria-label="Download" onclick={download}>
-				<DownloadIcon />
-			</Button>
+
 			<CodeBlock.CopyButton value={code} />
 		</CodeBlock.Actions>
 	</CodeBlock.Header>
-	<CodeBlock.Content {id} {wrap} lineNumbers {startLine}>
+	<CodeBlock.Content {id} {wrap} lineNumbers>
 		{#each lines.current as line, index (index)}
 			<CodeBlock.Line code={line} />
 		{/each}

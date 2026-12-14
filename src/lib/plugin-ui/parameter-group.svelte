@@ -11,9 +11,10 @@
 
 	interface Props {
 		data: ParameterGroup | CoverageJSON.ParameterGroup;
+		onMemberClick?(id: string): void;
 	}
 
-	let { data: pGroup }: Props = $props();
+	let { data: pGroup, onMemberClick }: Props = $props();
 	let data = $derived('__' in pGroup ? pGroup : new ParameterGroup(pGroup));
 </script>
 
@@ -21,8 +22,11 @@
 <Card.Root class="w-full">
 	<Card.Header>
 		<Card.Title>{data.id || data.label.query()?.value || 'No Id Available'}</Card.Title>
-		<Card.Description>
-			{#each data.members as member, i (i)}<Badge variant="outline">{member}</Badge
+		<Card.Description class="flex flex-row flex-wrap gap-2">
+			{#each data.members as member, i (i)}<Badge
+					variant="outline"
+					href="#parameter-{member}"
+					onclick={() => onMemberClick?.(member)}>{member}</Badge
 				>{/each}</Card.Description
 		>
 	</Card.Header>

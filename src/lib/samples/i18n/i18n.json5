@@ -1,8 +1,0 @@
-{
-	en: 'Temperature',
-	de: 'Temperatur',
-	/*
-    The special language tag "und" can be used to identify a value whose language is unknown or undetermined.
-*/
-	und: 'Joto (Swahili)'
-}

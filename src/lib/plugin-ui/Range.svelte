@@ -35,12 +35,14 @@
 		data: d,
 		key,
 		categoric,
-		resolver = (_, i) => i.toString(),
+		resolver = (_d, _a, index) => index.toString(),
 		axesSize: an,
 		totalSize: ts,
 		labels
 	}: RangeProps = $props();
 
+	const flatKey = $derived(getFlatKey(key));
+	const catKey = $derived(`${flatKey}:cat`);
 	let range = $derived.by<Range | undefined>(() => {
 		if (Array.isArray(d)) return undefined;
 		if ('__' in d) return d;
@@ -71,8 +73,7 @@
 			.sort(([, a], [, b]) => a - b);
 	});
 
-	const tabularResolve = (an: string, idx: number) => {
-		let value = resolver(an as string, idx, false);
+	const tabularResolve = (value: ReturnType<ExtendedAxisResolver>) => {
 		if (value instanceof CustomDate) value = value.value;
 		if (typeof value !== 'object') return value;
 
@@ -97,6 +98,13 @@
 			})
 			.then((rows) => (cache = rows));
 	});
+	const getColLabel = (axisName: string) => {
+		let label = axisName;
+		const suffix = labels?.[axisName];
+
+		if (suffix) label += `(${suffix})`;
+		return label;
+	};
 </script>
 
 <Css host={$host()} />
@@ -108,7 +116,7 @@
 	<Table.Header>
 		<Table.Row>
 			{#each axesSize as [axisName] (axisName)}
-				<Table.Head class="border">{labels?.[axisName] ?? axisName}</Table.Head>
+				<Table.Head class="border">{getColLabel(axisName)}</Table.Head>
 			{/each}
 			<Table.Head class="border">value</Table.Head>
 			{#if categoric}
@@ -196,12 +204,12 @@
 								rowspan={cell.rowspan}
 								class="border align-middle break-all whitespace-normal"
 							>
-								{tabularResolve(cell.axisName, cell.index)}
+								{tabularResolve(resolver(row, cell.axisName, cell.index, false))}
 							</Table.Cell>
 						{/each}
 					{/if}
 
-					{@const { [getFlatKey(key)]: value, [getFlatKey(key) + ':cat']: category } = row}
+					{@const { [flatKey]: value, [catKey]: category } = row}
 					<!-- Render the leaf row values -->
 					<Table.Cell class="border break-all whitespace-normal"
 						>{isNull(value) ? 'null' : isUndefined(value) ? 'null' : value}</Table.Cell

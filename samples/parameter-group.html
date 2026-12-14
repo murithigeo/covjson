@@ -1,0 +1,19 @@
+<!doctype html>
+<html>
+	<head> </head>
+	<body>
+		<script type="module">
+			import '../dist/plugin-ui/client/parameter-group.js';
+			const element = document.createElement('covjson-parametergroup');
+			element.data = {
+				type: 'ParameterGroup',
+				label: {
+					'en-Ke': 'Random'
+				},
+				members: ['temperature', 'humidity']
+			};
+			element.showTitle = false;
+			document.body.append(element);
+		</script>
+	</body>
+</html>

@@ -10,7 +10,7 @@ export abstract class Base<T> extends Template<T> {
 		super(properties);
 	}
 
-	abstract referencing: Referencing | undefined;
+	abstract referencing?: Referencing | undefined;
 
 	async reproject(referencing: Referencing | ReferenceSystemConnection[] | ReferencingOptions) {
 		const ref = await new Referencing(this.referencing).to(referencing);

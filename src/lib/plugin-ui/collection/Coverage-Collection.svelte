@@ -1,3 +1,5 @@
+<svelte:options customElement="covjson-coveragecollection" />
+
 <script lang="ts">
 	import { CoverageCollection } from '../../core';
 	import Css from '../css/css.svelte';
@@ -6,7 +8,7 @@
 	import Parameter from '../parameter/parameter.svelte';
 	import ParameterGroup from '../parameter-group.svelte';
 	import Coverage, { type CoverageProps } from '../coverage/coverage.svelte';
-	import { setCollectionCtx } from './ctx.svelte';
+	import { CollectionCtx, setCollectionCtx } from './ctx.svelte';
 	import type { Config } from '../types';
 	import type { DomainTypes } from 'coveragejson';
 
@@ -20,7 +22,7 @@
 	}
 
 	let { data, config, axisNames }: Props = $props();
-	const ctx = setCollectionCtx();
+	const ctx = setCollectionCtx(new CollectionCtx());
 	let collection = $derived.by(() => {
 		if ('__' in data) return data;
 		return new CoverageCollection(data, data.options);
@@ -71,11 +73,12 @@
 				<Accordion.Content>
 					{#each ctx.coverages as coverage (coverage.uuid)}
 						<Coverage
-							{coverage}
+							data={coverage}
 							colors={Object.fromEntries(ctx.colors)}
 							show={{ parameters: false, parameterGroups: true }}
 							{axisNames}
 							config={coverage.domain.domainType && config?.[coverage.domain.domainType]}
+							referencing={collection.referencing}
 						/>
 					{/each}
 				</Accordion.Content>

@@ -1,6 +1,6 @@
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { ParameterColor, RangeStatistics } from '../types';
-import { getContext, hasContext, onDestroy, setContext } from 'svelte';
+import { createContext, onDestroy } from 'svelte';
 import { Coverage, CoverageCollection, Parameter, Range, Referencing } from '#lib/core/index.ts';
 
 export class CollectionCtx {
@@ -36,7 +36,5 @@ export class CollectionCtx {
 	}
 }
 
-const symbol = Symbol('Collection');
-export const setCollectionCtx = () => setContext(symbol, new CollectionCtx());
-export const getCollectionCtx = () => getContext<ReturnType<typeof setCollectionCtx>>(symbol);
-export const hasCollectionCtx = () => hasContext(symbol);
+export const [getCollectionCtx, setCollectionCtx = (ctx) => ctx, hasCollectionCtx] =
+	createContext<CollectionCtx>();

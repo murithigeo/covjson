@@ -63,7 +63,7 @@
 		},
 		"./plugin-ui/parameter/ssr": {
 			"types": "./dist/plugin-ui/ssr/parameter.d.ts",
-			"default": "./dist/plugin-ui/ssr/parameter-ssr.js"
+			"default": "./dist/plugin-ui/ssr/parameter.js"
 		},
 		"./plugin-ui/parameter/svelte": {
 			"types": "./dist/plugin-ui/client/parameter.svelte-types.d.ts"
@@ -100,6 +100,17 @@
 		"./plugin-ui/i18n/ssr": {
 			"default": "./dist/plugin-ui/ssr/i18n.js",
 			"types": "./dist/plugin-ui/ssr/i18n.d.ts"
+		},
+		"./plugin-ui/coverage-collection": {
+			"types": "./dist/plugin-ui/client/coverage-collection.d.ts",
+			"default": "./dist/plugin-ui/client/coverage-collection.js"
+		},
+		"./plugin-ui/coverage-collection/ssr": {
+			"types": "./dist/plugin-ui/ssr/coverage-collection.d.ts",
+			"default": "./dist/plugin-ui/ssr/coverage-collection.js"
+		},
+		"./plugin-ui/coverage-collection/svelte": {
+			"types": "./dist/plugin-ui/client/coverage-collection.svelte-types.d.ts"
 		}
 	},
 	"devDependencies": {
@@ -176,5 +187,8 @@
 	},
 	"keywords": [
 		"svelte"
-	]
+	],
+	"dependencies": {
+		"uninstall": "^0.0.0"
+	}
 }

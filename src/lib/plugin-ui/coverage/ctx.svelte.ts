@@ -1,5 +1,5 @@
 import type { Coverage } from '#lib/core/coverage.ts';
-import { getContext, hasContext, onDestroy, onMount, setContext } from 'svelte';
+import { createContext, onDestroy, onMount } from 'svelte';
 import type {
 	Axis,
 	ChartDimension,
@@ -20,17 +20,16 @@ import {
 	isNull,
 	isUndefined,
 	minMax,
-	Range
+	Range,
+	Referencing
 } from '#lib/core/index.ts';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-import { getCollectionCtx, hasCollectionCtx } from '../collection/ctx.svelte';
 import { defaultColor } from './constants';
 import { themeWatch } from '../css/utils';
 
 export class CoverageContext {
 	theme = $state<Theme>('light');
 	defaultColor = $derived(defaultColor[this.theme]);
-	collectionCtx = $derived(hasCollectionCtx() ? getCollectionCtx() : undefined);
 	coverage = $state<Coverage>();
 	getPolygonLabel?: GetPolygonLabel;
 	indices = $derived(new SvelteMap(this.coverage?.indices));
@@ -44,7 +43,7 @@ export class CoverageContext {
 	colors = new SvelteMap<string, ParameterColor>();
 	tooltip = $state<Array<DataRow>>([]);
 	data = new SvelteMap<ReturnType<typeof this.buildDataKey>, DataRow>();
-	referencing = $derived(this.coverage?.referencing ?? this.collectionCtx?.referencing);
+	referencing = $state<Referencing>();
 	chartData = $derived(
 		this.getActiveData(
 			this.indices,
@@ -54,8 +53,7 @@ export class CoverageContext {
 		)
 	);
 	chartColor = $derived(this.getChartColors(this.theme, this.colors));
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	resolutionCache = new Map<string, ReturnType<Coverage['resolveAxisIndex']>>();
+
 	constructor() {
 		onMount(() => themeWatch((th) => (this.theme = th)));
 		$effect(() => {
@@ -78,18 +76,22 @@ export class CoverageContext {
 			this.stats.clear();
 			this.tooltip = [];
 			this.colors.clear();
-			this.resolutionCache.clear();
 			this.getPolygonLabel = undefined;
-			this.resolutionCache.clear();
+			this.referencing = undefined;
 		});
 	}
-
-	resolve(axisName: Axis | string, idx: number, chart: boolean) {
-		const value = this.coverage?.resolveAxisIndex(axisName, idx, !chart);
+	counter = 0;
+	resolve(axisName: Axis | string, idx: number, opts: { format: boolean; chart: boolean }) {
+		const value = this.coverage?.domain.resolveAxisIdx(
+			axisName,
+			idx,
+			opts.format,
+			this.referencing
+		);
 		if (Array.isArray(value)) {
 			return this.getPolygonLabel?.(idx, value) || JSON.stringify(value, null, 2);
 		}
-		if (chart) {
+		if (opts.chart) {
 			if (typeof value === 'string' && axisName === 't') return new CustomDate(value);
 			if (typeof value === 'object' && value.t) return new CustomDate(value.t.toString());
 		}
@@ -152,7 +154,7 @@ export class CoverageContext {
 		config: string[],
 		axisIds: string[],
 		axisNames: Map<string, Set<number>>
-	) {
+	): DataRow[] {
 		const indices = axisIds.map((an) => {
 			let set: Array<number>;
 			if (!config.includes(an)) set = [idx.get(an) ?? 0];
@@ -201,9 +203,11 @@ export class CoverageContext {
 	}
 
 	updateCache(rows: DataRow[]) {
-		const ranges = [...this.flatRangeIds];
+		const flatRangeKeys = [...this.flatRangeIds];
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const parameters = new Map(this.coverage?.parameters);
+		const rangeIds = [...this.rangeIds];
+		const axisNames = [...this.axesSize.keys()];
 		const getCategory = (id: string, val: string | null | number) => {
 			if (isNull(val)) return null;
 			return parameters.get(id)?.getCategory(val)?.id ?? null;
@@ -214,7 +218,18 @@ export class CoverageContext {
 			if (this.data.has(key)) continue;
 
 			const record = { ...row };
-			for (const id of ranges) record[id + ':cat'] = getCategory(id, record[id]);
+			for (let i = 0; i < rangeIds.length; i++) {
+				const id = flatRangeKeys[i];
+				const value = record[id];
+				record[id + ':parameter'] = this.format(rangeIds[i], value);
+				record[id + ':cat'] = getCategory(id, record[id]);
+			}
+			for (const an of axisNames) {
+				const idx = record[an] as number;
+				record[`${an}:val:chart`] = this.resolve(an, idx, { chart: true, format: false });
+				record[`${an}:val:tooltip`] = this.resolve(an, idx, { chart: false, format: true });
+			}
+			console.log(record);
 			this.data.set(key, record);
 		}
 	}
@@ -264,13 +279,11 @@ export class CoverageContext {
 
 		return cols;
 	}
+	setReferencing(referencing?: Referencing) {
+		this.referencing = referencing;
+	}
 }
-
-const SYMBOL = Symbol('COVERAGE');
-
-export const setCovCtx = () => setContext(SYMBOL, new CoverageContext());
-export const getCovCtx = () => getContext<ReturnType<typeof setCovCtx>>(SYMBOL);
-export const hasCovCtx = () => hasContext(SYMBOL);
+export const [getCovCtx, setCovCtx, hasCovCtx] = createContext<CoverageContext>();
 /**
  *
  * @param vals Should be sorted

@@ -1,18 +1,10 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import rangesamples from '#lib/samples/range/index.ts';
 	import * as Tabs from '#lib/components/ui/tabs/index.ts';
+	import * as Sheet from '#lib/components/ui/sheet/index.ts';
+	import DataInput from '#lib/site/input.svelte';
 	import CodeSnippet from '#lib/site/CodeSnippet.svelte';
-	import integrations from '#lib/samples/integrations/index.ts';
-	import coverageSamples from '#lib/samples/coverage/index.ts';
-	import type { Samples } from '#lib/samples/index.ts';
-	import domainSamples from '#lib/samples/domain/index.ts';
-	import collectionSamples from '#lib/samples/collection/index.ts';
-	import parameterSamples from '#lib/samples/parameter/index.ts';
-	import i18nSamples from '#lib/samples/i18n/index.ts';
-	import pGroupSamples from '#lib/samples/parameter-group/index.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
-	import type { Sample } from '../lib/samples';
 	import CollectionComponent from '#lib/plugin-ui/collection/coverage-collection.svelte';
 	import { CoverageCollection } from '#lib/core/index.ts';
 	import Maplibre from '#lib/site/maplibre/instance.svelte';
@@ -21,31 +13,69 @@
 	import preloads from '#lib/site/data.ts';
 	import { FillLayer, LineLayer, SymbolLayer } from 'svelte-maplibre';
 	import type { MapLayerMouseEvent, MapLayerTouchEvent } from 'maplibre-gl';
-	import { Button } from '#lib/components/ui/button/index.ts';
-	import customizationSamples from '#lib/samples/customization/index.ts';
+	import samples, { type Samples, type Sample } from '#lib/site/samples/index.ts';
+	import { ModeWatcher, toggleMode } from 'mode-watcher';
+	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { SunIcon, MoonIcon } from '@lucide/svelte';
+	import { JsonView } from '@zerodevx/svelte-json-view';
 	const source = 'sample-data';
 	const variant = 'secondary';
 
-	let data = $state<MaplibrePluginOptions['data']>(preloads['Profile']);
+	let data = $state<MaplibrePluginOptions['data']>(preloads['Sample.Grid Multi ZT']);
+
 	let _data = $state<CoverageCollection>(
 		new CoverageCollection({ type: 'CoverageCollection', coverages: [] })
 	);
 	const handleClick = (plugin: MaplibrePlugin, e: MapLayerMouseEvent | MapLayerTouchEvent) => {
 		_data = plugin.queryMapEvent(e);
 	};
-
-	const docLinks = {
-		domain: 'Domain',
-		i18n: 'Internationalization/I18N',
-		range: 'NdArray/TiledNdArray',
-		coverage: 'Coverage',
-		'coverage-collection': 'CoverageCollection',
-		parameter: 'Parameter',
-		'parameter-group': 'ParameterGroup'
-	};
 </script>
 
-<div class="mx-auto flex max-w-2xl flex-col gap-2 p-3 [&_a]:font-medium [&_a]:underline">
+<div
+	class="mx-auto flex h-screen max-w-2xl flex-col content-center items-center gap-2 p-3 [&_a]:font-medium [&_a]:underline"
+>
+	<div class="flex flex-row">
+		<ModeWatcher />
+		<Button onclick={toggleMode} variant="outline" size="icon">
+			<SunIcon
+				class="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all! dark:scale-0 dark:-rotate-90"
+			/>
+			<MoonIcon
+				class="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all! dark:scale-100 dark:rotate-0"
+			/>
+			<span class="sr-only">Toggle theme</span>
+		</Button>
+		<Sheet.Root>
+			<Sheet.Trigger class={buttonVariants({ variant: 'outline' })}>Load Data</Sheet.Trigger>
+			<Sheet.Content class="gap-2"
+				><Sheet.Header
+					><Sheet.Title>Load CoverageJSON</Sheet.Title>
+					<Sheet.Description>Ranges are not supported</Sheet.Description></Sheet.Header
+				>
+				<div class="h-screen gap-2 overflow-auto">
+					<Tabs.Root value="url" class="px-4" orientation="horizontal">
+						<Tabs.List>
+							<Tabs.Trigger value="file">File</Tabs.Trigger>
+							<Tabs.Trigger value="json">JSON</Tabs.Trigger>
+							<Tabs.Trigger value="url">URL</Tabs.Trigger>
+						</Tabs.List>
+						<Tabs.Content value="file">
+							<DataInput bind:data type="file" />
+						</Tabs.Content>
+						<Tabs.Content value="json">
+							<DataInput bind:data type="text" />
+						</Tabs.Content>
+						<Tabs.Content value="url">
+							<DataInput bind:data type="url" />
+						</Tabs.Content>
+					</Tabs.Root>
+					<div class="px-4">
+						<JsonView json={data} />
+					</div>
+				</div>
+			</Sheet.Content>
+		</Sheet.Root>
+	</div>
 	<div class="flex w-full flex-col" id="playground">
 		<div class="h-75 w-full">
 			<Maplibre>
@@ -100,22 +130,29 @@
 		</div>
 		<CollectionComponent data={_data} />
 	</div>
-	<div class="flex flex-row flex-wrap justify-center space-y-2 space-x-3">
-		{#each Object.entries(docLinks) as [ref, title], i (i)}
-			<Button href={`#${ref}`} variant="outline" class="rounded capitalize" size="sm"
-				>{title}</Button
-			>
-		{/each}
+	<div class="colspan-1">
+		<p>
+			Implements the following as treeshakeable ES-Modules with variants capable of use as
+			framework-agnostic Custom Elements
+		</p>
 	</div>
 	<div
-		class="flex flex-col **:data-[slot=card-content]:max-h-90 **:data-[slot=card-content]:scroll-fade **:data-[slot=card-content]:overflow-y-auto"
+		class="grid grid-cols-1 **:data-[slot=card-content]:max-h-90 **:data-[slot=card-content]:scroll-fade **:data-[slot=card-content]:overflow-y-auto md:grid-cols-2"
 	>
-		<Card.Root id="customization">
+		<Card.Root id="integrations" class="col-span-1 w-full md:col-span-2">
 			<Card.Header>
-				<Card.Title>Theming/Customization</Card.Title>
-				<Card.Description>Dark Mode, Categorical Colors, etc</Card.Description>
+				<Card.Title>Integrations</Card.Title>
+				<Card.Description
+					>Being spatio-temporal, linking these two aspects is the key to effective use of this
+					format</Card.Description
+				>
+				<Card.Action>
+					<Badge {variant}>Integrations</Badge>
+				</Card.Action>
 			</Card.Header>
-			<Card.Content>{@render Code({ samples: customizationSamples })}</Card.Content>
+			<Card.Content>
+				{@render Code({ samples })}
+			</Card.Content>
 		</Card.Root>
 		<Card.Root id="domain">
 			<Card.Header>
@@ -128,9 +165,6 @@
 					<Badge {variant}>CoverageJSON</Badge>
 				</Card.Action>
 			</Card.Header>
-			<Card.Content>
-				{@render Code({ samples: domainSamples })}
-			</Card.Content>
 		</Card.Root>
 		<Card.Root id="range">
 			<Card.Header>
@@ -150,9 +184,7 @@
 					<Badge {variant}>CoverageJSON</Badge>
 				</Card.Action>
 			</Card.Header>
-			<Card.Content>
-				{@render Code({ samples: rangesamples })}
-			</Card.Content>
+			<Card.Content></Card.Content>
 		</Card.Root>
 		<Card.Root id="coverage-collection">
 			<Card.Header>
@@ -164,9 +196,6 @@
 					<Badge {variant}>CoverageJSON</Badge>
 				</Card.Action>
 			</Card.Header>
-			<Card.Content>
-				{@render Code({ samples: collectionSamples })}
-			</Card.Content>
 		</Card.Root>
 
 		<Card.Root id="coverage">
@@ -180,10 +209,6 @@
 					<Badge {variant}>CoverageJSON</Badge>
 				</Card.Action>
 			</Card.Header>
-
-			<Card.Content>
-				{@render Code({ samples: coverageSamples })}
-			</Card.Content>
 		</Card.Root>
 		<Card.Root id="i18n">
 			<Card.Header>
@@ -197,9 +222,6 @@
 					<Badge {variant}>Internationalization</Badge>
 				</Card.Action>
 			</Card.Header>
-			<Card.Content>
-				{@render Code({ samples: i18nSamples })}
-			</Card.Content>
 		</Card.Root>
 		<Card.Root id="parameter">
 			<Card.Header>
@@ -212,9 +234,6 @@
 					<Badge {variant}>Metadata</Badge>
 				</Card.Action>
 			</Card.Header>
-			<Card.Content>
-				{@render Code({ samples: parameterSamples })}
-			</Card.Content>
 		</Card.Root>
 
 		<Card.Root id="parameter-group">
@@ -228,25 +247,8 @@
 					<Badge {variant}>Metadata</Badge>
 				</Card.Action>
 			</Card.Header>
-			<Card.Content>
-				{@render Code({ samples: pGroupSamples })}
-			</Card.Content>
 		</Card.Root>
-		<Card.Root id="integrations">
-			<Card.Header>
-				<Card.Title>Integrations</Card.Title>
-				<Card.Description
-					>Being spatio-temporal, linking these two aspects is the key to effective use of this
-					format</Card.Description
-				>
-				<Card.Action>
-					<Badge {variant}>Integrations</Badge>
-				</Card.Action>
-			</Card.Header>
-			<Card.Content>
-				{@render Code({ samples: integrations })}
-			</Card.Content>
-		</Card.Root>
+
 		<Card.Root id="credit">
 			<Card.Header>
 				<Card.Title>Credit</Card.Title>
@@ -321,6 +323,6 @@
 	{#if typeof sample.code === 'function'}
 		<sample.code />
 	{:else}
-		<CodeSnippet {...sample} title={sample.title || key} />
+		<CodeSnippet {...sample} />
 	{/if}
 {/snippet}

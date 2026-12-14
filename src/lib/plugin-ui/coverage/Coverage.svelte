@@ -8,20 +8,21 @@
 
 <script lang="ts" generics="D extends Domain=Domain">
 	import DataView from './data-view.svelte';
-	import { ChartColumnIcon, TableIcon, VariableIcon } from '@lucide/svelte';
+	import { ChartColumnIcon, TableIcon, VariableIcon, GroupIcon } from '@lucide/svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import type { View, CoverageProps } from '../types.js';
 	import { ChartGroup } from 'layerchart';
 	import type { Domain } from 'coveragejson';
-	import { setCovCtx } from './ctx.svelte.js';
+	import { CoverageContext, setCovCtx } from './ctx.svelte.js';
 	import { Coverage } from '../../core/index.js';
 	import JsonldContext from '../common/jsonld-context.svelte';
 	import Css from '../css/css.svelte';
+	import ParameterGroup from '../parameter-group.svelte';
 
 	let {
-		coverage: cov,
+		data,
 		colors,
 		id,
 		axisNames,
@@ -29,14 +30,15 @@
 		getPolygonLabel,
 		labels = {},
 		onIndicesChange,
-		show = { parameters: true, parameterGroups: true }
+		show = { parameters: true, parameterGroups: true },
+		referencing
 	}: CoverageProps<D> = $props();
 
 	let coverage = $derived.by(() => {
-		return '__' in cov ? cov : new Coverage(cov);
+		return '__' in data ? data : new Coverage(data);
 	});
 
-	const ctx = setCovCtx();
+	const ctx = setCovCtx(new CoverageContext());
 	$effect(() => ctx.setCoverage(coverage));
 	$effect(() => ctx.setConfig({ config, axisNames, coverage }));
 	$effect(() => ctx.setColors(colors));
@@ -44,6 +46,7 @@
 		ctx.getPolygonLabel = getPolygonLabel;
 	});
 
+	$effect(() => ctx.setReferencing(coverage.referencing ?? referencing));
 	let view = $state<View>('chart');
 	// svelte-ignore state_referenced_locally
 	let active = $state<string>(coverage.rangeIds[0]);
@@ -112,6 +115,13 @@
 						variant="line"
 						class="flex w-full max-w-full min-w-0 scrollbar-thin justify-start gap-2 overflow-x-auto overflow-y-hidden"
 					>
+						{#if show.parameterGroups && coverage.parameterGroups.length}
+							<Tabs.Trigger
+								value="parameter-group"
+								disabled={!coverage.parameterGroups.length || !show.parameterGroups}
+								><GroupIcon /></Tabs.Trigger
+							>
+						{/if}
 						{#each ctx.rangeIds as value (value)}
 							<Tabs.Trigger {value} class="flex-none shrink-0 whitespace-nowrap">
 								{value}
@@ -124,6 +134,7 @@
 					<Tabs.List class="flex">
 						<Tabs.Trigger value="chart"><ChartColumnIcon /></Tabs.Trigger>
 						<Tabs.Trigger value="table"><TableIcon /></Tabs.Trigger>
+
 						<Tabs.Trigger
 							value="parameter"
 							disabled={!show.parameters || !coverage.parameters.has(active)}
@@ -140,6 +151,19 @@
 						</Tabs.Content>
 					{/each}
 				</ChartGroup>
+				<Tabs.Content value="parameter-group">
+					<div>
+						{#each coverage.parameterGroups as data, i (i)}
+							<ParameterGroup
+								{data}
+								onMemberClick={(id) => {
+									active = id;
+									if (coverage.parameters.has(view) && show.parameters) view = 'chart';
+								}}
+							/>
+						{/each}
+					</div>
+				</Tabs.Content>
 			</Tabs.Root>
 		{/if}
 	</Card.Content>

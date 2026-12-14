@@ -120,9 +120,6 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		return Coverage.resolve<T>(coverage).then((cov) => new Coverage(cov, options));
 	}
 
-	resolveAxisIndex(axisName: string, index: number, format: boolean) {
-		return this.domain.resolveAxisIdx(axisName as never, index, format);
-	}
 	get feature(): Feature<InferDomainClass<D>['geometry'], CoverageProperties<D['domainType']>> {
 		return {
 			type: 'Feature',

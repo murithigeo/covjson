@@ -17,7 +17,7 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 	type: 'CoverageCollection';
 	coverages: Coverage<D>[];
 	domainType?: D['domainType'];
-	referencing: Referencing;
+	referencing?: Referencing;
 	parameters: Map<string, Parameter>;
 	parameterGroups: ParameterGroup[];
 	options: CoverageOptions;
@@ -39,7 +39,7 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 		this.type = type;
 		this.domainType = domainType;
 		this.parameterGroups = parameterGroups.map((e) => new ParameterGroup(e));
-		this.referencing = new Referencing(referencing);
+		if (referencing) this.referencing = new Referencing(referencing);
 		this.parameters = new Map();
 		for (const id in parameters) {
 			this.parameters.set(id.toUpperCase(), new Parameter(parameters[id], id.toUpperCase()));
@@ -90,7 +90,7 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 				.entries()
 				.reduce((l, [id, param]) => ({ ...l, [id]: param.toJSON() }), {}),
 			parameterGroups: this.parameterGroups.map((e) => e.toJSON()),
-			referencing: this.referencing.toJSON(),
+			referencing: this.referencing?.toJSON(),
 			options: this.options
 		};
 	}

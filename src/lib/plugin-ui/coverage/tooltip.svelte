@@ -1,13 +1,12 @@
 <script lang="ts">
 	import { Tooltip } from 'layerchart';
-	import type { Data, TooltipProps, Axis } from '../types.js';
+	import type { Data, TooltipProps } from '../types.js';
 	import { CustomDate, isNull, isUndefined, type DataRow } from '#lib/core/index.js';
 	import type { ComponentProps } from 'svelte';
-	import { getCovCtx } from './ctx.svelte.js';
-	import { SvelteMap } from 'svelte/reactivity';
+	import { CoverageContext, getCovCtx } from './ctx.svelte.js';
 
 	type TooltipItemProps = ComponentProps<typeof Tooltip.Item>;
-	let { active, context, series }: TooltipProps = $props();
+	let { active, context, series, labels }: TooltipProps = $props();
 
 	const ctx = getCovCtx();
 	let visibleSeries = $derived.by(() => {
@@ -51,13 +50,13 @@
 			const header = new Map<string, Record<'label' | 'value', string | number>>();
 
 			if (series) {
-				let value = ctx.resolve(series, row[series]!, false);
+				let value: ReturnType<CoverageContext['resolve']> = row[`${series}:val:tooltip`];
 				if (value) {
 					if (value instanceof CustomDate) value = value.value;
 					if (Array.isArray(value)) value = JSON.stringify(value, null, 2);
 					if (typeof value === 'string' || typeof value === 'number') {
 						header.set(series, {
-							label: ctx.referencing?.csAxes.get(series)?.name.query()?.value ?? series,
+							label: labels?.[series] ?? series,
 							value
 						});
 					} else {
@@ -65,7 +64,7 @@
 							let val = value[k];
 							header.set(k, {
 								value: val,
-								label: ctx.referencing?.csAxes.get(k)?.name.query()?.value ?? k
+								label: labels?.[k] ?? k
 							});
 						}
 					}
@@ -74,11 +73,12 @@
 			return {
 				header,
 				rows: ctx.rangeIds.map((key, i) => {
-					const value = ctx.format(key, row[ctx.flatRangeIds[i]]);
+					const id = ctx.flatRangeIds[i];
+					const value = row[`${id}:parameter`];
 					return {
 						key,
 						value,
-						category: row[`${key}:cat`],
+						category: row[`${id}:cat`],
 						get color() {
 							const color = ctx.chartColor.get(key);
 							let col: string | undefined = undefined;
@@ -93,7 +93,8 @@
 	);
 
 	let header = $derived.by(() => {
-		const header = new SvelteMap<string, string>();
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		let header = new Map<string, string>();
 		const ref = tooltip.at(0);
 
 		if (!ref) return header;
@@ -104,16 +105,14 @@
 			.toArray()
 			.sort(([, a], [, b]) => a - b);
 		for (const [axisName] of axes) {
-			let resolve = ctx.resolve(axisName, ref[axisName as Axis] ?? 0, false);
+			let resolve: ReturnType<CoverageContext['resolve']> = ref[`${axisName}:val:tooltip`];
 			if (!resolve) continue;
 			if (resolve instanceof CustomDate) resolve = resolve.value;
 			if (typeof resolve === 'string') {
 				header.set(axisName, resolve);
 				continue;
 			}
-			for (const [k, v] of Object.entries(resolve)) {
-				header.set(k, v);
-			}
+			header = new Map([...header, ...Object.entries(resolve)]);
 		}
 		return header;
 	});
@@ -126,12 +125,7 @@
 		<Tooltip.Header>
 			<Tooltip.List class="w-full">
 				{#each header as [key, value] (key)}
-					<Tooltip.Item
-						{valueAlign}
-						{classes}
-						label={ctx.coverage?.referencing?.csAxes.get(key)?.name.query()?.value ?? key}
-						{value}
-					/>
+					<Tooltip.Item {valueAlign} {classes} label={labels?.[key] ?? key} {value} />
 				{/each}
 			</Tooltip.List>
 		</Tooltip.Header>
