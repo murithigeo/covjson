@@ -31,6 +31,16 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	uuid: string;
 	indices: Map<string, number>;
 	options: CoverageOptions;
+	/**
+	 * Remote NdArrays.
+	 * Resolve during data fetch to avoid cb hell
+	 */
+	_ranges: Map<string, string>;
+	/**
+	 * Range IDs and their flat keys
+	 */
+	rangeIds: Map<string, string>;
+
 	constructor(
 		coverage: CRG<D | InferDomainClass<D>> | ReturnType<Coverage['toJSON']>,
 		options: CoverageOptions = {}
@@ -54,13 +64,16 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 
 		this.ranges = new Map();
 		this._ranges = new Map();
-		this.rangeIds = [];
+		this.rangeIds = new Map();
+		if ('rangeIds' in properties)
+			Object.entries(properties.rangeIds).forEach(([k, v]) => this.rangeIds.set(k, v));
 		for (let id in ranges) {
 			const value = ranges[id];
 			id = id.toUpperCase();
 			if (typeof value === 'string') this._ranges.set(id, value);
 			else this.ranges.set(id, new Range(value, options.ranges));
-			this.rangeIds.push(id);
+			if (this.rangeIds.has(id)) continue;
+			this.rangeIds.set(id, getFlatKey(id));
 		}
 		this.parameters = new Map();
 		for (const id in parameters)
@@ -72,15 +85,6 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		if ('indices' in properties) this.indices = new Map([...this.indices, ...properties.indices]);
 		this.options = 'options' in properties ? properties.options : options;
 	}
-	/**
-	 * Remote NdArrays.
-	 * Resolve during data fetch to avoid cb hell
-	 */
-	_ranges: Map<string, string>;
-	/**
-	 * All keys in ranges & _ranges
-	 */
-	rangeIds: string[];
 
 	get t() {
 		return this.domain.t;
@@ -129,7 +133,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 				id: this.id,
 				uuid: this.uuid,
 				domainType: this.domainType, // Allow filtering for maplibregl
-				parameters: [...this.ranges.keys()]
+				ranges: Object.keys(this.rangeIds)
 			}
 		};
 	}
@@ -164,7 +168,8 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 			domain: this.domain.toJSON() as D,
 			ranges,
 			parameters: Object.fromEntries(this.parameters.entries().map(([k, p]) => [k, p.toJSON(ssr)])),
-			parameterGroups: this.parameterGroups.map((g) => g.toJSON())
+			parameterGroups: this.parameterGroups.map((g) => g.toJSON()),
+			id: this.id
 		};
 		if (!ssr) return cov;
 		return {
@@ -172,7 +177,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 			indices: [...this.indices.entries()],
 			uuid: this.uuid,
 			options: this.options,
-			id: this.id
+			rangeIds: Object.fromEntries(this.rangeIds.entries())
 		};
 	}
 	_reproject(referencing: Referencing): this {
@@ -193,7 +198,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		options = options || {};
 		if (isUndefined(ref)) ref = this.indices;
 		if (!(ref instanceof Map)) ref = this.queryIndices(ref);
-		options.ranges = options.ranges || this.rangeIds;
+		options.ranges = options.ranges || Object.keys(this.rangeIds);
 
 		const values = options.ranges
 			.map((id) => id.toUpperCase())
@@ -208,7 +213,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 					this._ranges.delete(id);
 				}
 				return [
-					getFlatKey(id),
+					this.rangeIds.get(id)!,
 					await (range as Range).get(ref, {
 						signal: options.signal,
 						cb: (range) => options?.cb?.(id, range)

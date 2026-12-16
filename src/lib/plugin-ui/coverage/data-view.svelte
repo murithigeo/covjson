@@ -3,17 +3,31 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { defaultChartPadding, LineChart, type LineChartProps } from 'layerchart';
 	import * as Chart from '#lib/components/ui/chart/index.js';
-	import type { ChartDimension, DataViewProps } from '../types.js';
+	import type { ChartDimension, View } from '../types.js';
 	import Range from '#lib/plugin-ui/range.svelte';
 	import Tooltip from './tooltip.svelte';
 	import { scaleOrdinal } from 'd3-scale';
 	import Parameter from '../parameter/parameter.svelte';
 	import { getCovCtx } from './ctx.svelte.js';
 	import { AxisLabels } from './constants';
+	import ParameterGroup from '../parameter-group.svelte';
+	import { Separator } from '#lib/components/ui/separator/index.ts';
+
+	export interface DataViewProps {
+		view: View;
+		/**
+		 * The current active parameter
+		 */
+		active: string;
+		/**
+		 * The id of this data view
+		 */
+		parameter: string;
+	}
 </script>
 
 <script lang="ts">
-	let { view = $bindable(), parameter: key }: DataViewProps = $props();
+	let { view = $bindable(), parameter: key, active = $bindable() }: DataViewProps = $props();
 
 	const ctx = $derived(getCovCtx());
 	let series = $derived(ctx.config.get('series'));
@@ -22,10 +36,10 @@
 	let categoric = $derived(!isUndefined(categories));
 	let stats = $derived(ctx.stats.get(key));
 	let stringy = $derived(stats?.['data-type'] === 'string');
-
+	let pGroups = $derived(ctx.coverage?.parameterGroups.filter((d) => d.members.has(key)));
 	let color = $derived(ctx.chartColor.get(key));
 	let totalSize = $derived(stats?.totalSize);
-	let _key = $derived(getFlatKey(key));
+	let flatKey = $derived(getFlatKey(key));
 	let referencing = $derived(ctx.referencing);
 
 	let labels = $derived.by(() => {
@@ -43,7 +57,7 @@
 		if (!series) {
 			return [
 				{
-					key: _key,
+					key: flatKey,
 					label: parameter?.label.query()?.value || key,
 					color: color?.default,
 					data
@@ -90,6 +104,7 @@
 			{categoric}
 			{totalSize}
 			{labels}
+			{flatKey}
 			resolver={(d, an) => resolver(d, an)}
 			axesSize={Object.fromEntries(ctx.axesSize.entries())}
 		/>
@@ -102,17 +117,15 @@
 					{x}
 					{fy}
 					{fx}
-					y={_key}
+					y={flatKey}
 					yNice
 					brush
-					rule
-					grid
 					transform={{ mode: 'domain', axis: 'both' }}
 					tooltipContext={{ mode: 'bisect-x' }}
 					points={{ r: 4 }}
 					highlight={{ lines: { stroke: 'stroke-4' }, points: { r: 6 }, axis: 'both' }}
-					padding={defaultChartPadding({ legend: true })}
-					c="{_key}:cat"
+					padding={defaultChartPadding({ legend: true, left: 50, right: 24, top: 24 })}
+					c="{flatKey}:cat"
 					cScale={scaleOrdinal()}
 					cRange={[...(categories?.map(({ id }) => color?.[id]) || []), color?.default].map((v) =>
 						isUndefined(v) ? ctx.defaultColor : v
@@ -123,17 +136,14 @@
 							get label() {
 								let x = ctx.config.get('x');
 								if (!x) return undefined;
-								let label: string = AxisLabels[x];
-								//TODO use labels instead
-								const csAxis = referencing?.csAxes.get(x);
-								if (!csAxis) return label;
+								let prefix = labels?.[x];
+								if (!prefix) prefix = AxisLabels?.[x];
 
-								const name = csAxis.name.query()?.value;
-								if (name) label = name;
-								const unit = csAxis.unit.symbol?.value;
-								if (!unit) return name;
-								return `${label} (${unit})`;
-							}
+								let suffix = referencing?.csAxes?.get(x)?.unit.symbol?.value;
+								if (!suffix) return prefix;
+								return `${prefix} (${suffix})`;
+							},
+							rule: true
 						},
 						yAxis: {
 							get label() {
@@ -143,9 +153,10 @@
 								return prefix;
 							},
 							labelProps: {
-								dx: -0.6,
+								dx: 12,
 								class: 'font-medium'
-							}
+							},
+							rule: true
 						}
 					}}
 				>
@@ -163,12 +174,29 @@
 				{labels}
 				resolver={(d, an) => resolver(d, an)}
 				axesSize={Object.fromEntries(ctx.axesSize.entries())}
+				{flatKey}
 			/>
 		{/if}
 	</Tabs.Content>
 	{#if parameter}
 		<Tabs.Content value="parameter">
 			<Parameter data={parameter} {stats} {color} showTitle={false} {key} />
+		</Tabs.Content>
+	{/if}
+	{#if pGroups && pGroups.length}
+		<Tabs.Content value="parameter-group" class="flex flex-col gap-2">
+			{#each pGroups as data, i (i)}
+				<ParameterGroup
+					{data}
+					onMemberClick={(id) => {
+						if (!ctx.coverage?.ranges.has(id)) return;
+						const paramExists = ctx.coverage.parameters.get(id);
+						view = paramExists ? 'parameter' : 'chart';
+						active = id;
+					}}
+				/>
+				<Separator orientation="horizontal" />
+			{/each}
 		</Tabs.Content>
 	{/if}
 </Tabs.Root>

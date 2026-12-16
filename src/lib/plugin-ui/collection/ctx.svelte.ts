@@ -16,6 +16,7 @@ export class CollectionCtx {
 	ranges = new SvelteMap<string, SvelteMap<string, Range>>();
 
 	constructor() {
+		$inspect(this.coverages);
 		onDestroy(() => {
 			this.parameters.clear();
 			this.referencing = undefined;
@@ -26,8 +27,14 @@ export class CollectionCtx {
 		});
 	}
 	setData(data: CoverageCollection): void {
+		console.log(data.coverages.length);
 		data.parameters.forEach((value, key) => this.addParameter(key, value));
-		this.coverages = data.coverages;
+		for (const cov of data.coverages) {
+			const idx = this.coverages.findIndex((d) => d.uuid === cov.uuid);
+			if (idx < 0) this.coverages.push(cov);
+			else this.coverages[idx].indices = cov.indices;
+		}
+
 		this.referencing = data.referencing;
 	}
 	addParameter(key: string, value: Parameter) {

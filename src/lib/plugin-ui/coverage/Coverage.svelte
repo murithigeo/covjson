@@ -3,7 +3,6 @@
 <script lang="ts" module>
 	// eslint-disable-next-line no-import-assign
 	export type { CoverageProps } from '../types.js';
-	// Show referencing info in footer
 </script>
 
 <script lang="ts" generics="D extends Domain=Domain">
@@ -19,7 +18,6 @@
 	import { Coverage } from '../../core/index.js';
 	import JsonldContext from '../common/jsonld-context.svelte';
 	import Css from '../css/css.svelte';
-	import ParameterGroup from '../parameter-group.svelte';
 
 	let {
 		data,
@@ -34,10 +32,7 @@
 		referencing
 	}: CoverageProps<D> = $props();
 
-	let coverage = $derived.by(() => {
-		return '__' in data ? data : new Coverage(data);
-	});
-
+	let coverage = $derived('__' in data ? data : new Coverage(data));
 	const ctx = setCovCtx(new CoverageContext());
 	$effect(() => ctx.setCoverage(coverage));
 	$effect(() => ctx.setConfig({ config, axisNames, coverage }));
@@ -49,7 +44,7 @@
 	$effect(() => ctx.setReferencing(coverage.referencing ?? referencing));
 	let view = $state<View>('chart');
 	// svelte-ignore state_referenced_locally
-	let active = $state<string>(coverage.rangeIds[0]);
+	let active = $state<string>([...coverage.rangeIds.keys()][0]);
 	let title = $derived.by(() => {
 		const { title } = labels;
 		if (!title) return coverage.id || '';
@@ -96,7 +91,7 @@
 		{/if}
 	</Card.Header>
 	<Card.Content class="flex flex-col space-y-2">
-		{#if !coverage.rangeIds.length}
+		{#if !coverage.rangeIds.size}
 			<span class="w-full content-center">Coverage has no ranges</span>
 		{:else}
 			<div class="flex w-full items-center justify-between gap-3">
@@ -115,14 +110,7 @@
 						variant="line"
 						class="flex w-full max-w-full min-w-0 scrollbar-thin justify-start gap-2 overflow-x-auto overflow-y-hidden"
 					>
-						{#if show.parameterGroups && coverage.parameterGroups.length}
-							<Tabs.Trigger
-								value="parameter-group"
-								disabled={!coverage.parameterGroups.length || !show.parameterGroups}
-								><GroupIcon /></Tabs.Trigger
-							>
-						{/if}
-						{#each ctx.rangeIds as value (value)}
+						{#each ctx.rangeIds as [value] (value)}
 							<Tabs.Trigger {value} class="flex-none shrink-0 whitespace-nowrap">
 								{value}
 							</Tabs.Trigger>
@@ -134,36 +122,23 @@
 					<Tabs.List class="flex">
 						<Tabs.Trigger value="chart"><ChartColumnIcon /></Tabs.Trigger>
 						<Tabs.Trigger value="table"><TableIcon /></Tabs.Trigger>
-
-						<Tabs.Trigger
-							value="parameter"
-							disabled={!show.parameters || !coverage.parameters.has(active)}
-							><VariableIcon /></Tabs.Trigger
-						>
+						{#if show.parameters && coverage.parameters.has(active)}
+							<Tabs.Trigger value="parameter"><VariableIcon /></Tabs.Trigger>
+						{/if}
+						{#if show.parameterGroups && coverage.parameterGroups.length && coverage.parameterGroups.find( (g) => g.members.has(active) )}
+							<Tabs.Trigger value="parameter-group"><GroupIcon /></Tabs.Trigger>
+						{/if}
 					</Tabs.List>
 				</Tabs.Root>
 			</div>
 			<Tabs.Root bind:value={active}>
 				<ChartGroup>
-					{#each ctx.rangeIds as parameter (parameter)}
+					{#each ctx.rangeIds as [parameter] (parameter)}
 						<Tabs.Content value={parameter}>
-							<DataView bind:view {parameter} />
+							<DataView bind:view {parameter} bind:active />
 						</Tabs.Content>
 					{/each}
 				</ChartGroup>
-				<Tabs.Content value="parameter-group">
-					<div>
-						{#each coverage.parameterGroups as data, i (i)}
-							<ParameterGroup
-								{data}
-								onMemberClick={(id) => {
-									active = id;
-									if (coverage.parameters.has(view) && show.parameters) view = 'chart';
-								}}
-							/>
-						{/each}
-					</div>
-				</Tabs.Content>
 			</Tabs.Root>
 		{/if}
 	</Card.Content>

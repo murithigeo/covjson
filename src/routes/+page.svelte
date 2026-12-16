@@ -11,13 +11,15 @@
 	import Source from '#lib/site/maplibre/source.svelte';
 	import type { MaplibrePlugin, MaplibrePluginOptions } from '#lib/plugin-maplibre/index.ts';
 	import preloads from '#lib/site/data.ts';
-	import { FillLayer, LineLayer, SymbolLayer } from 'svelte-maplibre';
+	import { FillLayer, LineLayer, SymbolLayer, Control } from 'svelte-maplibre';
 	import type { MapLayerMouseEvent, MapLayerTouchEvent } from 'maplibre-gl';
 	import samples, { type Samples, type Sample } from '#lib/site/samples/index.ts';
 	import { ModeWatcher, toggleMode } from 'mode-watcher';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
-	import { SunIcon, MoonIcon } from '@lucide/svelte';
+	import { SunIcon, MoonIcon, CircleChevronsDown } from '@lucide/svelte';
 	import { JsonView } from '@zerodevx/svelte-json-view';
+	import MaplibreControls from '#lib/plugin-ui/maplibre/controls.svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	const source = 'sample-data';
 	const variant = 'secondary';
 
@@ -26,13 +28,16 @@
 	let _data = $state<CoverageCollection>(
 		new CoverageCollection({ type: 'CoverageCollection', coverages: [] })
 	);
+
 	const handleClick = (plugin: MaplibrePlugin, e: MapLayerMouseEvent | MapLayerTouchEvent) => {
 		_data = plugin.queryMapEvent(e);
 	};
+	let selected = new SvelteSet<string>();
+	$inspect(selected);
 </script>
 
 <div
-	class="mx-auto flex h-screen max-w-2xl flex-col content-center items-center gap-2 p-3 [&_a]:font-medium [&_a]:underline"
+	class="mx-auto flex h-screen w-full flex-col content-center items-center gap-2 p-3 [&_a]:font-medium [&_a]:underline"
 >
 	<div class="flex flex-row">
 		<ModeWatcher />
@@ -75,60 +80,72 @@
 				</div>
 			</Sheet.Content>
 		</Sheet.Root>
+		<Button href="#docs" variant="outline">Docs <CircleChevronsDown /></Button>
 	</div>
-	<div class="flex w-full flex-col" id="playground">
-		<div class="h-75 w-full">
+	<div class="grid w-full grid-cols-1 md:grid-cols-2" id="playground">
+		<div class="h-full w-full">
 			<Maplibre>
-				<Source bind:data onData={(coll) => (_data = coll)} id={source} buffer={10}>
-					{#snippet children({ source: sourceLayer })}
-						<FillLayer
-							id="polygon-based-coverages"
-							{source}
-							onclick={(e) => handleClick(sourceLayer, e.event)}
-							filter={[
-								'in',
-								['get', 'domainType'],
-								[
-									'literal',
-									['Grid', 'MultiPolygon', 'MultiPolygonSeries', 'PolygonSeries', 'Polygon']
-								]
-							]}
-							paint={{ 'fill-color': 'grey', 'fill-opacity': 0.5 }}
-						/>
-						<LineLayer
-							{source}
-							id="line-based-coverages"
-							onclick={(e) => handleClick(sourceLayer, e.event)}
-							filter={['in', ['get', 'domainType'], ['literal', ['Grid', 'Section', 'Trajectory']]]}
-							paint={{ 'line-color': 'black', 'line-width': 0.4 }}
-						/>
-						<SymbolLayer
-							id="point-based-coverages"
-							{source}
-							onclick={(e) => handleClick(sourceLayer, e.event)}
-							layout={{ 'icon-image': 'bulldozer' }}
-							filter={[
-								'in',
-								['get', 'domainType'],
-								[
-									'literal',
+				{#snippet children()}
+					<Control position="bottom-left">
+						<MaplibreControls data={_data} bind:selected />
+					</Control>
+					<Source bind:data onData={(coll) => (_data = coll)} id={source} buffer={10}>
+						{#snippet children({ source: sourceLayer })}
+							<FillLayer
+								id="polygon-based-coverages"
+								{source}
+								onclick={(e) => handleClick(sourceLayer, e.event)}
+								filter={[
+									'in',
+									['get', 'domainType'],
 									[
-										'Point',
-										'PointSeries',
-										'VerticalProfile',
-										'Section',
-										'Trajectory',
-										'MultiPoint',
-										'MultiPointSeries'
+										'literal',
+										['Grid', 'MultiPolygon', 'MultiPolygonSeries', 'PolygonSeries', 'Polygon']
 									]
-								]
-							]}
-						/>
-					{/snippet}
-				</Source>
+								]}
+								paint={{ 'fill-color': 'grey', 'fill-opacity': 0.5 }}
+							/>
+							<LineLayer
+								{source}
+								id="line-based-coverages"
+								onclick={(e) => handleClick(sourceLayer, e.event)}
+								filter={[
+									'in',
+									['get', 'domainType'],
+									['literal', ['Grid', 'Section', 'Trajectory']]
+								]}
+								paint={{ 'line-color': 'black', 'line-width': 0.4 }}
+							/>
+							<SymbolLayer
+								id="point-based-coverages"
+								{source}
+								onclick={(e) => handleClick(sourceLayer, e.event)}
+								layout={{ 'icon-image': 'bulldozer' }}
+								filter={[
+									'in',
+									['get', 'domainType'],
+									[
+										'literal',
+										[
+											'Point',
+											'PointSeries',
+											'VerticalProfile',
+											'Section',
+											'Trajectory',
+											'MultiPoint',
+											'MultiPointSeries'
+										]
+									]
+								]}
+							/>
+						{/snippet}
+					</Source>
+				{/snippet}
 			</Maplibre>
 		</div>
-		<CollectionComponent data={_data} />
+		<div class="h-screen overflow-y-auto">
+			<CollectionComponent data={_data} />
+		</div>
 	</div>
 	<div class="colspan-1">
 		<p>
@@ -138,6 +155,7 @@
 	</div>
 	<div
 		class="grid grid-cols-1 **:data-[slot=card-content]:max-h-90 **:data-[slot=card-content]:scroll-fade **:data-[slot=card-content]:overflow-y-auto md:grid-cols-2"
+		id="docs"
 	>
 		<Card.Root id="integrations" class="col-span-1 w-full md:col-span-2">
 			<Card.Header>

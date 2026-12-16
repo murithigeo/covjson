@@ -46,11 +46,12 @@
 
 	let rows = $derived(
 		tooltip.map((row) => {
+			const rangeIds = [...ctx.rangeIds.entries()];
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity
 			const header = new Map<string, Record<'label' | 'value', string | number>>();
 
 			if (series) {
-				let value: ReturnType<CoverageContext['resolve']> = row[`${series}:val:tooltip`];
+				let value = row[`${series}:val:tooltip`] as ReturnType<CoverageContext['resolve']>;
 				if (value) {
 					if (value instanceof CustomDate) value = value.value;
 					if (Array.isArray(value)) value = JSON.stringify(value, null, 2);
@@ -72,8 +73,7 @@
 			}
 			return {
 				header,
-				rows: ctx.rangeIds.map((key, i) => {
-					const id = ctx.flatRangeIds[i];
+				rows: rangeIds.map(([key, id], i) => {
 					const value = row[`${id}:parameter`];
 					return {
 						key,
@@ -105,7 +105,7 @@
 			.toArray()
 			.sort(([, a], [, b]) => a - b);
 		for (const [axisName] of axes) {
-			let resolve: ReturnType<CoverageContext['resolve']> = ref[`${axisName}:val:tooltip`];
+			let resolve = ref[`${axisName}:val:tooltip`] as ReturnType<CoverageContext['resolve']>;
 			if (!resolve) continue;
 			if (resolve instanceof CustomDate) resolve = resolve.value;
 			if (typeof resolve === 'string') {

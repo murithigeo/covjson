@@ -30,6 +30,7 @@
 		key: string;
 		totalSize?: number;
 		labels?: Partial<Record<string, string | undefined>>;
+		flatKey?: string;
 	}
 	let {
 		data: d,
@@ -38,11 +39,11 @@
 		resolver = (_d, _a, index) => index.toString(),
 		axesSize: an,
 		totalSize: ts,
-		labels
+		labels,
+		flatKey: _key = getFlatKey(key)
 	}: RangeProps = $props();
 
-	const flatKey = $derived(getFlatKey(key));
-	const catKey = $derived(`${flatKey}:cat`);
+	const catKey = $derived(`${_key}:cat`);
 	let range = $derived.by<Range | undefined>(() => {
 		if (Array.isArray(d)) return undefined;
 		if ('__' in d) return d;
@@ -209,7 +210,7 @@
 						{/each}
 					{/if}
 
-					{@const { [flatKey]: value, [catKey]: category } = row}
+					{@const { [_key]: value, [catKey]: category } = row}
 					<!-- Render the leaf row values -->
 					<Table.Cell class="border break-all whitespace-normal"
 						>{isNull(value) ? 'null' : isUndefined(value) ? 'null' : value}</Table.Cell

@@ -103,29 +103,19 @@ export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 				return CoverageCollection.load<D>(data);
 		}
 	}
+
 	async setCovData(data: PluginOptions<D>['data']) {
-		this._coveragecollection = new CoverageCollection({
-			type: 'CoverageCollection',
-			coverages: []
-		});
-		this._coveragecollection = await this.loadCovData(data).then(async (data) => {
-			for (let i = 0; i < data.coverages.length; i++) {
-				const cov = data.coverages[i];
-				[...cov._ranges.keys(), ...cov.ranges.keys()]
-					.filter((k) => !cov.parameters.has(k))
-					.forEach((k) => {
-						const param = data.parameters.get(k);
-						if (!param) return;
-						cov.parameters.set(k, param);
-					});
-				data.coverages[i] = cov;
-			}
-			if (!this._referencing) return data;
-			return await data.reproject(this._referencing);
-		});
+		this._coveragecollection = await this.loadCovData(data)
+			.then(async (data) => {
+				if (!this._referencing) return data;
+				return await data.reproject(this._referencing);
+			})
+			.then((data) => {
+				this.options.onData?.(data);
+				return data;
+			});
 
 		this.setData(this._coveragecollection.featurecollection);
-		this.options?.onData?.(this._coveragecollection);
 	}
 
 	queryMapEvent(e: MapLayerTouchEvent | MapLayerMouseEvent) {

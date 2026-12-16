@@ -121,13 +121,8 @@ export interface CoverageProps<D extends Domain = Domain> {
 	>;
 }
 
-export type View = 'chart' | 'table' | 'parameter';
+export type View = 'chart' | 'table' | 'parameter' | 'parameter-group';
 export type AxesSize = Map<Axis, number>;
-
-export type DataViewProps = {
-	view: View;
-	parameter: string;
-};
 
 /**
  * Count of how values are in one category

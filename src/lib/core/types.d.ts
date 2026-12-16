@@ -30,7 +30,7 @@ export interface CoverageProperties<DT extends DomainTypes> {
 	[x: string]: unknown;
 	uuid: string;
 	domainType: DT;
-	parameters: string[];
+	ranges: string[];
 	id?: string;
 }
 

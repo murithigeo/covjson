@@ -16,7 +16,6 @@ import {
 	cartesianProduct,
 	CustomDate,
 	type DataRow,
-	getFlatKey,
 	isNull,
 	isUndefined,
 	minMax,
@@ -26,6 +25,7 @@ import {
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { defaultColor } from './constants';
 import { themeWatch } from '../css/utils';
+import { makePropReactive } from '../utils.svelte';
 
 export class CoverageContext {
 	theme = $state<Theme>('light');
@@ -34,8 +34,8 @@ export class CoverageContext {
 	getPolygonLabel?: GetPolygonLabel;
 	indices = $derived(new SvelteMap(this.coverage?.indices));
 	selected = new SvelteSet<string>();
-	rangeIds = $derived(this.coverage?.rangeIds || []);
-	flatRangeIds = $derived(this.rangeIds.map((k) => getFlatKey(k)));
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	rangeIds = $derived(this.coverage?.rangeIds ?? new Map<string, string>());
 	config = new SvelteMap<ChartDimension, Axis>();
 	axisNames = new SvelteMap<string, SvelteSet<number>>();
 	axesSize = $derived(new SvelteMap<string, number>(this.coverage?.axesSize));
@@ -61,7 +61,7 @@ export class CoverageContext {
 			this.coverage
 				?.query(this.coverage.indices, {
 					axisNames: this.axisNames,
-					ranges: this.coverage.rangeIds,
+					ranges: [...this.rangeIds.keys()],
 					cb: (name, range) => this.updateRangeStats(name, range),
 					signal: controller.signal
 				})
@@ -80,7 +80,6 @@ export class CoverageContext {
 			this.referencing = undefined;
 		});
 	}
-	counter = 0;
 	resolve(axisName: Axis | string, idx: number, opts: { format: boolean; chart: boolean }) {
 		const value = this.coverage?.domain.resolveAxisIdx(
 			axisName,
@@ -203,10 +202,9 @@ export class CoverageContext {
 	}
 
 	updateCache(rows: DataRow[]) {
-		const flatRangeKeys = [...this.flatRangeIds];
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const parameters = new Map(this.coverage?.parameters);
-		const rangeIds = [...this.rangeIds];
+		const rangeIds = [...this.rangeIds.entries()];
 		const axisNames = [...this.axesSize.keys()];
 		const getCategory = (id: string, val: string | null | number) => {
 			if (isNull(val)) return null;
@@ -218,18 +216,17 @@ export class CoverageContext {
 			if (this.data.has(key)) continue;
 
 			const record = { ...row };
-			for (let i = 0; i < rangeIds.length; i++) {
-				const id = flatRangeKeys[i];
-				const value = record[id];
-				record[id + ':parameter'] = this.format(rangeIds[i], value);
-				record[id + ':cat'] = getCategory(id, record[id]);
+			for (const [key, flatKey] of rangeIds) {
+				const value = record[flatKey];
+				if (isUndefined(value)) continue;
+				record[flatKey + ':parameter'] = this.format(key, value);
+				record[flatKey + ':cat'] = getCategory(key, value);
 			}
 			for (const an of axisNames) {
 				const idx = record[an] as number;
 				record[`${an}:val:chart`] = this.resolve(an, idx, { chart: true, format: false });
 				record[`${an}:val:tooltip`] = this.resolve(an, idx, { chart: false, format: true });
 			}
-			console.log(record);
 			this.data.set(key, record);
 		}
 	}
@@ -256,7 +253,7 @@ export class CoverageContext {
 	}
 
 	setCoverage(coverage: Coverage) {
-		if (!(coverage.indices instanceof SvelteMap)) coverage = makeIndicesReactive(coverage);
+		coverage = makePropReactive(coverage, 'indices');
 		for (const [id, range] of coverage.ranges) {
 			if (range.type === 'NdArray') this.updateRangeStats(id, range);
 		}
@@ -299,22 +296,22 @@ export function calculateMedian<T extends string | number>(vals: Array<T>): T | 
 	return vals.at(index) ?? null;
 }
 
-class Box {
-	value = $state(new SvelteMap<string, number>());
-	constructor(v: Map<string, number>) {
-		v.forEach((v, k) => this.value.set(k, v));
-	}
-}
+// class Box {
+// 	value = $state(new SvelteMap<string, number>());
+// 	constructor(v: Map<string, number>) {
+// 		v.forEach((v, k) => this.value.set(k, v));
+// 	}
+// }
 
-function makeIndicesReactive(cov: Coverage) {
-	const indices = new Box(cov.indices);
-	Object.defineProperty(cov, 'indices', {
-		get: () => indices.value,
-		set: (v) => {
-			indices.value = v;
-		},
-		configurable: true,
-		enumerable: true
-	});
-	return cov;
-}
+// function makeIndicesReactive(cov: Coverage) {
+// 	const indices = new Box(cov.indices);
+// 	Object.defineProperty(cov, 'indices', {
+// 		get: () => indices.value,
+// 		set: (v) => {
+// 			indices.value = v;
+// 		},
+// 		configurable: true,
+// 		enumerable: true
+// 	});
+// 	return cov;
+// }
