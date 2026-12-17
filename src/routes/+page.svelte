@@ -33,7 +33,6 @@
 		_data = plugin.queryMapEvent(e);
 	};
 	let selected = new SvelteSet<string>();
-	$inspect(selected);
 </script>
 
 <div
@@ -85,62 +84,56 @@
 	<div class="grid w-full grid-cols-1 md:grid-cols-2" id="playground">
 		<div class="h-full w-full">
 			<Maplibre>
-				{#snippet children()}
-					<Control position="bottom-left">
-						<MaplibreControls data={_data} bind:selected />
-					</Control>
-					<Source bind:data onData={(coll) => (_data = coll)} id={source} buffer={10}>
-						{#snippet children({ source: sourceLayer })}
-							<FillLayer
-								id="polygon-based-coverages"
-								{source}
-								onclick={(e) => handleClick(sourceLayer, e.event)}
-								filter={[
-									'in',
-									['get', 'domainType'],
+				<Control position="bottom-left">
+					<MaplibreControls data={_data} bind:selected />
+				</Control>
+				<Source bind:data onData={(coll) => (_data = coll)} id={source} buffer={10}>
+					{#snippet children({ source: sourceLayer })}
+						<FillLayer
+							id="polygon-based-coverages"
+							{source}
+							onclick={(e) => handleClick(sourceLayer, e.event)}
+							filter={[
+								'in',
+								['get', 'domainType'],
+								[
+									'literal',
+									['Grid', 'MultiPolygon', 'MultiPolygonSeries', 'PolygonSeries', 'Polygon']
+								]
+							]}
+							paint={{ 'fill-color': 'grey', 'fill-opacity': 0.5 }}
+						/>
+						<LineLayer
+							{source}
+							id="line-based-coverages"
+							onclick={(e) => handleClick(sourceLayer, e.event)}
+							filter={['in', ['get', 'domainType'], ['literal', ['Grid', 'Section', 'Trajectory']]]}
+							paint={{ 'line-color': 'black', 'line-width': 0.4 }}
+						/>
+						<SymbolLayer
+							id="point-based-coverages"
+							{source}
+							onclick={(e) => handleClick(sourceLayer, e.event)}
+							layout={{ 'icon-image': 'bulldozer' }}
+							filter={[
+								'in',
+								['get', 'domainType'],
+								[
+									'literal',
 									[
-										'literal',
-										['Grid', 'MultiPolygon', 'MultiPolygonSeries', 'PolygonSeries', 'Polygon']
+										'Point',
+										'PointSeries',
+										'VerticalProfile',
+										'Section',
+										'Trajectory',
+										'MultiPoint',
+										'MultiPointSeries'
 									]
-								]}
-								paint={{ 'fill-color': 'grey', 'fill-opacity': 0.5 }}
-							/>
-							<LineLayer
-								{source}
-								id="line-based-coverages"
-								onclick={(e) => handleClick(sourceLayer, e.event)}
-								filter={[
-									'in',
-									['get', 'domainType'],
-									['literal', ['Grid', 'Section', 'Trajectory']]
-								]}
-								paint={{ 'line-color': 'black', 'line-width': 0.4 }}
-							/>
-							<SymbolLayer
-								id="point-based-coverages"
-								{source}
-								onclick={(e) => handleClick(sourceLayer, e.event)}
-								layout={{ 'icon-image': 'bulldozer' }}
-								filter={[
-									'in',
-									['get', 'domainType'],
-									[
-										'literal',
-										[
-											'Point',
-											'PointSeries',
-											'VerticalProfile',
-											'Section',
-											'Trajectory',
-											'MultiPoint',
-											'MultiPointSeries'
-										]
-									]
-								]}
-							/>
-						{/snippet}
-					</Source>
-				{/snippet}
+								]
+							]}
+						/>
+					{/snippet}
+				</Source>
 			</Maplibre>
 		</div>
 		<div class="h-screen overflow-y-auto">

@@ -8,7 +8,7 @@
 	import Tooltip from './tooltip.svelte';
 	import { scaleOrdinal } from 'd3-scale';
 	import Parameter from '../parameter/parameter.svelte';
-	import { getCovCtx } from './ctx.svelte.js';
+	import { CoverageContext, getCovCtx } from './ctx.svelte.js';
 	import { AxisLabels } from './constants';
 	import ParameterGroup from '../parameter-group.svelte';
 	import { Separator } from '#lib/components/ui/separator/index.ts';
@@ -42,6 +42,7 @@
 	let flatKey = $derived(getFlatKey(key));
 	let referencing = $derived(ctx.referencing);
 
+	// let isProjected=$derived(referencing?.find(d=>d.system.type==="ProjectedCRS"))
 	let labels = $derived.by(() => {
 		const entries = referencing?.csAxes
 			.entries()
@@ -75,7 +76,7 @@
 		};
 		return seriesIdx.map((idx) => ({
 			data: bySeries[idx] || [],
-			key: String(idx),
+			key: idx.toString(),
 			label: getLabel(idx),
 			color: color?.default
 		}));
@@ -93,7 +94,9 @@
 
 	const data = $derived([...ctx.data.values()]);
 
-	const resolver = (d: DataRow, axisName: string) => d[`${axisName}:val:tooltip`];
+	function resolver(d: DataRow, axisName: string) {
+		return d[`${axisName}:val:tooltip`] as ReturnType<CoverageContext['resolve']>;
+	}
 </script>
 
 <Tabs.Root bind:value={view}>

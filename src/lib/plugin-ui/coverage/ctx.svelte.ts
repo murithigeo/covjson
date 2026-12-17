@@ -25,7 +25,7 @@ import {
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { defaultColor } from './constants';
 import { themeWatch } from '../css/utils';
-import { makePropReactive } from '../utils.svelte';
+import { makeIndicesReactive } from '../utils.svelte';
 
 export class CoverageContext {
 	theme = $state<Theme>('light');
@@ -253,7 +253,7 @@ export class CoverageContext {
 	}
 
 	setCoverage(coverage: Coverage) {
-		coverage = makePropReactive(coverage, 'indices');
+		coverage = makeIndicesReactive(coverage);
 		for (const [id, range] of coverage.ranges) {
 			if (range.type === 'NdArray') this.updateRangeStats(id, range);
 		}

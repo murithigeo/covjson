@@ -142,7 +142,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	 * Return a dictionary of axes which intersect with POI, elevation or time
 	 */
 	queryIndices(ref: Reference) {
-		const indices: Map<string, number> = this.domain.queryIndices(ref);
+		const indices = new Map<string, number>(this.domain.queryIndices(ref));
 		for (const [axisName, index] of indices) {
 			const size = this.axesSize.get(axisName);
 			if (!size) indices.delete(axisName);

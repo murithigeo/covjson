@@ -8,26 +8,31 @@
 	import Parameter from '../parameter/parameter.svelte';
 	import ParameterGroup from '../parameter-group.svelte';
 	import Coverage, { type CoverageProps } from '../coverage/coverage.svelte';
-	import { CollectionCtx, setCollectionCtx } from './ctx.svelte';
-	import type { Config } from '../types';
+	import type { Config, ParameterColor, RangeStatistics } from '../types';
 	import type { DomainTypes } from 'coveragejson';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { Parameter as Param } from '#lib/core/index.ts';
+	import { makeIndicesReactive } from '../utils.svelte.ts';
 
-	/**
-	 * Checklist
-	 * How to receive updates without replacing whole array
-	 */
 	interface Props extends Pick<CoverageProps, 'colors' | 'axisNames'> {
 		data: CoverageCollection | ReturnType<CoverageCollection['toJSON']>;
 		config?: Record<NonNullable<DomainTypes>, Config>;
 	}
 
-	let { data, config, axisNames }: Props = $props();
-	const ctx = setCollectionCtx(new CollectionCtx());
+	let { data, config: conf, axisNames }: Props = $props();
 	let collection = $derived.by(() => {
-		if ('__' in data) return data;
-		return new CoverageCollection(data, data.options);
+		const collection = '__' in data ? data : new CoverageCollection(data, data.options);
+		collection.coverages.forEach((cov, i) => (collection.coverages[i] = makeIndicesReactive(cov)));
+		return collection;
 	});
-	$effect(() => ctx.setData(collection));
+	let parameters = new SvelteMap<string, Param>();
+	let stats = new SvelteMap<string, RangeStatistics & { count: SvelteSet<string> }>();
+	let colors = new SvelteMap<string, ParameterColor>();
+	let config = new SvelteMap<NonNullable<DomainTypes>, Config>();
+	const setConfig = function (conf?: Record<NonNullable<DomainTypes>, Config>) {
+		return Object.entries(conf ?? {}).forEach(([dt, conf]) => config.set(dt, conf));
+	};
+	$effect(() => setConfig(conf));
 </script>
 
 <Css host={$host()} />
@@ -35,14 +40,14 @@
 	<Card.Content>
 		<Accordion.Root type="multiple" value={['coverages']}>
 			<Accordion.Item value="parameters">
-				<Accordion.Trigger>Parameters [{ctx.parameters.size}]</Accordion.Trigger>
+				<Accordion.Trigger>Parameters [{parameters.size}]</Accordion.Trigger>
 				<Accordion.Content>
 					<Accordion.Root type="multiple" class="**:data-[slot=accordion-item]:ml-2">
-						{#each ctx.parameters as [key, data] (key)}
+						{#each parameters as [key, data] (key)}
 							<Accordion.Item value={key}>
 								<Accordion.Trigger>{key}</Accordion.Trigger>
 								<Accordion.Content>
-									<Parameter {data} {key} showTitle={false} />
+									<Parameter {data} {key} showTitle={false} stats={stats.get(key)} />
 								</Accordion.Content>
 							</Accordion.Item>
 						{/each}
@@ -69,15 +74,15 @@
 				</Accordion.Content>
 			</Accordion.Item>
 			<Accordion.Item value="coverages">
-				<Accordion.Trigger>Coverages [{ctx.coverages.length}]</Accordion.Trigger>
+				<Accordion.Trigger>Coverages [{collection.coverages.length}]</Accordion.Trigger>
 				<Accordion.Content>
-					{#each ctx.coverages as coverage (coverage.uuid)}
+					{#each collection.coverages as coverage (coverage.uuid)}
 						<Coverage
 							data={coverage}
-							colors={Object.fromEntries(ctx.colors)}
+							colors={Object.fromEntries(colors.entries())}
 							show={{ parameters: false, parameterGroups: true }}
 							{axisNames}
-							config={coverage.domain.domainType && config?.[coverage.domain.domainType]}
+							config={coverage.domain.domainType && config.get(coverage.domain.domainType)}
 							referencing={collection.referencing}
 						/>
 					{/each}
