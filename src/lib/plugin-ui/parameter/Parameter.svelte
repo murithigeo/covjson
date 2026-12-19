@@ -12,40 +12,49 @@
 	import Stats from './statistics.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import Colour from '../common/colour-swatch.svelte';
-	import type { RangeStatistics, ParameterColor } from '../types';
+	import type { RangeStatistics, ParameterColor, Theme } from '../types';
 	import Css from '../css/css.svelte';
+	import { getColor } from '../utils.svelte';
+	import { themeWatch } from '../css/utils';
+	import { onMount } from 'svelte';
+
+	const variant: BadgeVariant = 'outline';
 
 	interface Props {
 		data: Parameter | ReturnType<Parameter['toJSON']>;
 		stats?: RangeStatistics;
-		color?: ParameterColor<string>;
+		color?: ParameterColor;
 		showTitle?: boolean;
 		key?: string;
 	}
-	let { data, stats, color, showTitle = true, key }: Props = $props();
+	let { data, stats, color: c, showTitle = true, key }: Props = $props();
 	let parameter = $derived('__' in data ? data : new Parameter(data, data.key || key));
 	let dataType = $derived(parameter._properties['data-type'] ?? stats?.['data-type']);
-	const variant: BadgeVariant = 'outline';
+	let unitSymbol = $derived(parameter.unit?.symbol?.value);
+
+	let theme = $state<Theme>('light');
+	onMount(() => themeWatch((th) => (theme = th)));
+	let color = $derived(c ? getColor(c, theme) : undefined);
 </script>
 
 <Css host={$host()} />
-<Card.Root id="parameter-{parameter.key ?? key}" class="w-full">
-	<Card.Header>
-		<Card.Title class="flex flex-row space-x-2">
-			{#if showTitle}
-				<Label>{parameter.key}</Label>
-			{/if}
-			{#if dataType}
-				<Badge {variant}>{dataType}</Badge>
-			{/if}
-			{#if parameter.unit?.symbol?.value}
-				<Badge {variant} class="flex flex-col content-center items-center"
-					>{parameter.unit.symbol.value}</Badge
-				>
-			{/if}
-			<Colour color={color?.default} />
-		</Card.Title>
-	</Card.Header>
+<Card.Root id="parameter-{parameter.key ?? key}">
+	{#if showTitle || dataType || unitSymbol}
+		<Card.Header>
+			<Card.Title class="flex flex-row space-x-2">
+				{#if showTitle}
+					<Label>{parameter.key}</Label>
+				{/if}
+				{#if dataType}
+					<Badge {variant}>{dataType}</Badge>
+				{/if}
+				{#if unitSymbol}
+					<Badge {variant} class="flex flex-col content-center items-center">{unitSymbol}</Badge>
+				{/if}
+				<Colour color={color?.default} />
+			</Card.Title>
+		</Card.Header>
+	{/if}
 	<Card.Content>
 		<Accordion.Root type="multiple" value={['stats', 'internationalization']}>
 			{#if stats}

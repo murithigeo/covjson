@@ -8,33 +8,33 @@ import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 
 // Add the languages you need. Each one loads the first time it is used.
 const languages = {
-	bash: () => import('shiki/langs/shellscript.mjs'),
-	css: () => import('shiki/langs/css.mjs'),
-	diff: () => import('shiki/langs/diff.mjs'),
+	// bash: () => import('shiki/langs/shellscript.mjs'),
+	// css: () => import('shiki/langs/css.mjs'),
+	// diff: () => import('shiki/langs/diff.mjs'),
 	html: () => import('shiki/langs/html.mjs'),
 	javascript: () => import('shiki/langs/javascript.mjs'),
 	json: () => import('shiki/langs/json.mjs'),
-	jsx: () => import('shiki/langs/jsx.mjs'),
+	// jsx: () => import('shiki/langs/jsx.mjs'),
 	markdown: () => import('shiki/langs/markdown.mjs'),
-	python: () => import('shiki/langs/python.mjs'),
-	sql: () => import('shiki/langs/sql.mjs'),
-	svelte: () => import('shiki/langs/svelte.mjs'),
-	tsx: () => import('shiki/langs/tsx.mjs'),
+	// python: () => import('shiki/langs/python.mjs'),
+	// sql: () => import('shiki/langs/sql.mjs'),
+	// svelte: () => import('shiki/langs/svelte.mjs'),
+	// tsx: () => import('shiki/langs/tsx.mjs'),
 	typescript: () => import('shiki/langs/typescript.mjs'),
-	yaml: () => import('shiki/langs/yaml.mjs'),
+	// yaml: () => import('shiki/langs/yaml.mjs'),
 	json5: () => import('shiki/langs/json5.mjs')
 };
 
 const aliases: Record<string, keyof typeof languages> = {
 	js: 'javascript',
 	md: 'markdown',
-	py: 'python',
-	sh: 'bash',
-	shell: 'bash',
-	shellscript: 'bash',
-	ts: 'typescript',
-	yml: 'yaml',
-	zsh: 'bash'
+	// py: 'python',
+	// sh: 'bash',
+	// shell: 'bash',
+	// shellscript: 'bash',
+	ts: 'typescript'
+	// yml: 'yaml',
+	// zsh: 'bash'
 };
 
 let highlighter: Promise<HighlighterCore> | undefined;

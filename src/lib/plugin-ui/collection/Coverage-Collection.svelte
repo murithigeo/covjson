@@ -5,13 +5,14 @@
 	import Css from '../css/css.svelte';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as Accordion from '#lib/components/ui/accordion/index.ts';
-	import Parameter from '../parameter/parameter.svelte';
-	import ParameterGroup from '../parameter-group.svelte';
-	import Coverage, { type CoverageProps } from '../coverage/coverage.svelte';
+	import ParameterComponent from '../parameter/parameter.svelte';
+	import ParameterGroupComponent from '../parameter-group.svelte';
+	import CoverageComponent, { type CoverageProps } from '../coverage/coverage.svelte';
+
 	import type { Config, ParameterColor, RangeStatistics } from '../types';
 	import type { DomainTypes } from 'coveragejson';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-	import { Parameter as Param } from '#lib/core/index.ts';
+	import { Parameter, Coverage } from '#lib/core/index.ts';
 	import { makeIndicesReactive } from '../utils.svelte.ts';
 
 	interface Props extends Pick<CoverageProps, 'colors' | 'axisNames'> {
@@ -25,14 +26,32 @@
 		collection.coverages.forEach((cov, i) => (collection.coverages[i] = makeIndicesReactive(cov)));
 		return collection;
 	});
-	let parameters = new SvelteMap<string, Param>();
+	let parameters = new SvelteMap<string, Parameter>();
 	let stats = new SvelteMap<string, RangeStatistics & { count: SvelteSet<string> }>();
 	let colors = new SvelteMap<string, ParameterColor>();
 	let config = new SvelteMap<NonNullable<DomainTypes>, Config>();
-	const setConfig = function (conf?: Record<NonNullable<DomainTypes>, Config>) {
-		return Object.entries(conf ?? {}).forEach(([dt, conf]) => config.set(dt, conf));
-	};
+
+	function setConfig(conf?: Record<NonNullable<DomainTypes>, Config>) {
+		return Object.entries(conf ?? {}).forEach(([dt, conf]) =>
+			config.set(dt as NonNullable<DomainTypes>, conf)
+		);
+	}
+	function updateParameters(params: Map<string, Parameter>) {
+		for (const [key, param] of params) {
+			if (parameters.has(key)) continue;
+			parameters.set(key, param);
+		}
+	}
+	function getCurrentParameters(params: Map<string, Parameter>, coverages: Coverage[]) {
+		const keys = new Set(coverages.flatMap((c) => [...c.parameters.keys()]));
+		return new Map(params.entries().filter(([key]) => keys.has(key)));
+	}
+	function getCovIndicesKey(coverage: Coverage) {
+		return coverage.uuid + coverage.indices.values().toArray().join(',');
+	}
 	$effect(() => setConfig(conf));
+	$effect(() => updateParameters(collection.parameters));
+	let currentParameters = $derived(getCurrentParameters(parameters, collection.coverages));
 </script>
 
 <Css host={$host()} />
@@ -40,14 +59,16 @@
 	<Card.Content>
 		<Accordion.Root type="multiple" value={['coverages']}>
 			<Accordion.Item value="parameters">
-				<Accordion.Trigger>Parameters [{parameters.size}]</Accordion.Trigger>
+				<Accordion.Trigger
+					>Parameters [{parameters.size}/{currentParameters.size}]</Accordion.Trigger
+				>
 				<Accordion.Content>
-					<Accordion.Root type="multiple" class="**:data-[slot=accordion-item]:ml-2">
-						{#each parameters as [key, data] (key)}
+					<Accordion.Root type="multiple">
+						{#each currentParameters as [key, data] (key)}
 							<Accordion.Item value={key}>
 								<Accordion.Trigger>{key}</Accordion.Trigger>
 								<Accordion.Content>
-									<Parameter {data} {key} showTitle={false} stats={stats.get(key)} />
+									<ParameterComponent {data} {key} showTitle={false} stats={stats.get(key)} />
 								</Accordion.Content>
 							</Accordion.Item>
 						{/each}
@@ -66,7 +87,7 @@
 							<Accordion.Item value={i.toString()}>
 								<Accordion.Trigger>{data.id || '--'}</Accordion.Trigger>
 								<Accordion.Content>
-									<ParameterGroup {data} />
+									<ParameterGroupComponent {data} />
 								</Accordion.Content>
 							</Accordion.Item>
 						{/each}
@@ -76,8 +97,8 @@
 			<Accordion.Item value="coverages">
 				<Accordion.Trigger>Coverages [{collection.coverages.length}]</Accordion.Trigger>
 				<Accordion.Content>
-					{#each collection.coverages as coverage (coverage.uuid)}
-						<Coverage
+					{#each collection.coverages as coverage (getCovIndicesKey(coverage))}
+						<CoverageComponent
 							data={coverage}
 							colors={Object.fromEntries(colors.entries())}
 							show={{ parameters: false, parameterGroups: true }}

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { CustomDate, type DataRow, getFlatKey, isUndefined } from '#lib/core/index.js';
+	import { type DataRow, getFlatKey, isUndefined } from '#lib/core/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { defaultChartPadding, LineChart, type LineChartProps } from 'layerchart';
 	import * as Chart from '#lib/components/ui/chart/index.js';
@@ -51,10 +51,7 @@
 		return Object.fromEntries(entries);
 	});
 
-	function getChartSeries(
-		data: DataRow[],
-		labels: Record<string, string> | undefined
-	): LineChartProps<DataRow>['series'] {
+	function getChartSeries(data: DataRow[]): LineChartProps<DataRow>['series'] {
 		if (!series) {
 			return [
 				{
@@ -65,24 +62,18 @@
 				}
 			];
 		}
-		// props.legend = true; // Disable because in composite, it is [object Object]
-		const seriesIdx = ctx.axisNames.get(series)?.keys().toArray() || [];
+		// // props.legend = true; // Disable because in composite, it is [object Object]
 
 		const bySeries = Object.groupBy(data, (i) => i[series]!);
-		const getLabel = (idx: number) => {
-			let val = ctx.resolve(series, idx, { format: false, chart: true }) as string | CustomDate;
-			if (val instanceof CustomDate) val = val.value;
-			return `${labels?.[series] || series}=${val}`;
-		};
-		return seriesIdx.map((idx) => ({
-			data: bySeries[idx] || [],
-			key: idx.toString(),
-			label: getLabel(idx),
+
+		return Object.entries(bySeries).map(([idx, data = []]) => ({
+			data,
+			key: idx,
 			color: color?.default
 		}));
 	}
 
-	let chartSeries = $derived(getChartSeries(ctx.chartData, labels));
+	let chartSeries = $derived(getChartSeries(ctx.chartData));
 	const getDim = (config: typeof ctx.config, dimension: ChartDimension) => {
 		const dim = config.get(dimension);
 		if (!dim) return undefined;

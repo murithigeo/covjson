@@ -1,53 +1,40 @@
 <script lang="ts">
-	import { MaplibrePlugin } from '#lib/plugin-maplibre/index.ts';
-	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
-	import * as Field from '#lib/components/ui/field/index.ts';
-	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
-	import type { SvelteSet } from 'svelte/reactivity';
+	import { type SvelteSet } from 'svelte/reactivity';
 	import { CoverageCollection } from '#lib/core/index.ts';
-	import { ControlGroup, ControlButton } from 'svelte-maplibre';
-
+	import * as Accordion from '#lib/components/ui/accordion/index.ts';
+	import Parameter from '../parameter/parameter.svelte';
+	import type { Colors } from '../types';
+	import { Label } from '#lib/components/ui/label/index.ts';
 	interface Props {
 		selected: SvelteSet<string>;
 		data: CoverageCollection;
+		colors?: Colors;
 	}
 
-	let { selected = $bindable(), data }: Props = $props();
-
-	$inspect(selected);
+	let { selected = $bindable(), data, colors = {} }: Props = $props();
 </script>
 
-<Field.Set class="**:data-[slot=field-label]:text-xs **:data-[slot=field-label]:normal-case">
-	<Field.Legend variant="label">Parameters</Field.Legend>
-	<Field.Description>Parameters available on this collection</Field.Description>
-	<Field.Group>
-		{#each data.parameterGroups as group, i}
-			<Field.Group>
-				{#each group.members as id (id)}
-					<Field.Field orientation="horizontal">
-						<Checkbox
-							id="finder-parameters-{id}"
-							bind:checked={
-								() => selected.has(id),
-								(checked) => {
-									if (checked) selected.add(id);
-									else selected.delete(id);
-								}
+<div class="inset-0 z-10 bg-white p-4 dark:bg-black">
+	<Accordion.Root type="multiple">
+		{#each data.parameters as [key, parameter] (key)}
+			<Accordion.Item value={key}>
+				<Accordion.Trigger class="flex w-full flex-row content-end"
+					><Label>{key}</Label>
+					<Checkbox
+						bind:checked={
+							() => selected.has(key),
+							(checked) => {
+								if (checked) selected.add(key);
+								else selected.delete(key);
 							}
-						/>
-						<Field.Label for="finder-parameter-{id}" class="normal-case">{id}</Field.Label>
-					</Field.Field>
-				{/each}
-			</Field.Group>
+						}
+					/></Accordion.Trigger
+				>
+				<Accordion.Content>
+					<Parameter data={parameter} color={colors?.[key]} />
+				</Accordion.Content>
+			</Accordion.Item>
 		{/each}
-	</Field.Group>
-	<Field.Group class="gap-3" id="parameters">
-		{#each data.parameters as [id] (id)}
-			<Field.Field orientation="horizontal">
-				<Checkbox id="finder-parameters-{id}" checked />
-				<Field.Label for="finder-parameter-{id}" class="normal-case">{id}</Field.Label>
-			</Field.Field>
-		{/each}
-	</Field.Group>
-</Field.Set>
+	</Accordion.Root>
+</div>

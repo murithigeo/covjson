@@ -32,7 +32,8 @@
 	const handleClick = (plugin: MaplibrePlugin, e: MapLayerMouseEvent | MapLayerTouchEvent) => {
 		_data = plugin.queryMapEvent(e);
 	};
-	let selected = new SvelteSet<string>();
+	// eslint-disable-next-line svelte/no-unnecessary-state-wrap
+	let selected = $state(new SvelteSet<string>());
 </script>
 
 <div
@@ -82,7 +83,7 @@
 		<Button href="#docs" variant="outline">Docs <CircleChevronsDown /></Button>
 	</div>
 	<div class="grid w-full grid-cols-1 md:grid-cols-2" id="playground">
-		<div class="h-full w-full">
+		<div class="h-75 w-full md:h-full">
 			<Maplibre>
 				<Control position="bottom-left">
 					<MaplibreControls data={_data} bind:selected />
