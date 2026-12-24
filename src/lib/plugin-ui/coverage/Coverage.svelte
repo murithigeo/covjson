@@ -1,66 +1,101 @@
 <svelte:options customElement="covjson-coverage" />
 
 <script lang="ts" module>
-	// eslint-disable-next-line no-import-assign
-	export type { CoverageProps } from '../types.js';
-</script>
-
-<script lang="ts" generics="D extends Domain=Domain">
 	import DataView from './data-view.svelte';
 	import { ChartColumnIcon, TableIcon, VariableIcon, GroupIcon } from '@lucide/svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
-	import type { View, CoverageProps } from '../types.js';
+	import type { Config, GetPolygonLabel, Theme, View } from '../types.js';
 	import { ChartGroup } from 'layerchart';
 	import type { Domain } from 'coveragejson';
 	import { CoverageContext, setCovCtx } from './ctx.svelte.js';
-	import { Coverage } from '../../core/index.js';
-	import JsonldContext from '../common/jsonld-context.svelte';
+	import {
+		Coverage,
+		isUndefined,
+		Referencing,
+		type Indices,
+		type OnIndicesChange
+	} from '#lib/core/index.js';
 	import Css from '../css/css.svelte';
+	import { makeIndicesReactive } from '../utils.svelte';
 
+	export type PrimitiveColor = Record<Theme, string> | string;
+	export interface Color<T extends string | object = string | object> {
+		default: Extract<PrimitiveColor, T>;
+		[x: string]: Extract<PrimitiveColor, T>;
+	}
+	export type Colors = Record<string, Color>;
+	export type Accessor = { key: string } | { value: string };
+
+	export interface CoverageProps<D extends Domain = Domain> {
+		data: Coverage<D> | ReturnType<Coverage<D>['toJSON']>;
+		colors?: Colors;
+		referencing?: Referencing;
+		onIndicesChange?: OnIndicesChange;
+		/**
+		 * @default {parameters:true,parameterGroups:true}
+		 */
+		show?: Record<'parameters' | 'parameterGroups', boolean>;
+		id?: string;
+		axisNames?: Record<string, Indices>;
+		config?: Config;
+		labels?: Partial<Record<'title' | 'description', Accessor>>;
+		getPolygonLabel?: GetPolygonLabel;
+		/**
+		 * Callback to be executed once for NdArrays and as needed for TiledNdArrays
+		 * @param id The name of the range
+		 * @param range The range class
+		 */
+		onRangeLoad?(id: string, range: Range): void;
+	}
+</script>
+
+<script lang="ts" generics="D extends Domain=Domain">
+	let sid = $props.id();
 	let {
 		data,
 		colors,
-		id,
+		id = sid,
 		axisNames,
 		config,
 		getPolygonLabel,
-		labels = {},
+		labels = { title: { key: 'id' } },
 		onIndicesChange,
 		show = { parameters: true, parameterGroups: true },
-		referencing
+		referencing,
+		onRangeLoad
 	}: CoverageProps<D> = $props();
 
-	let coverage = $derived('__' in data ? data : new Coverage(data));
-	const ctx = setCovCtx(new CoverageContext());
-	$effect(() => ctx.setCoverage(coverage));
+	let coverage = $derived(getCoverage(data));
+
+	function getCoverage(d: typeof data): Coverage<D> {
+		let cov = '__' in d ? d : new Coverage(d);
+		return makeIndicesReactive(cov);
+	}
+
+	const ctx = $derived(setCovCtx(new CoverageContext(coverage)));
 	$effect(() => ctx.setConfig({ config, axisNames, coverage }));
 	$effect(() => ctx.setColors(colors));
 	$effect(() => {
 		ctx.getPolygonLabel = getPolygonLabel;
 	});
-
-	$effect(() => ctx.setReferencing(coverage.referencing ?? referencing));
+	$effect(() => ctx.setReferencing(referencing));
 	let view = $state<View>('chart');
 	// svelte-ignore state_referenced_locally
 	let active = $state<string>([...coverage.rangeIds.keys()][0]);
-	let title = $derived.by(() => {
-		const { title } = labels;
-		if (!title) return coverage.id || '';
-		if ('value' in title) return title.value;
-		const { key } = title;
-		if (key in coverage) return coverage[key as keyof typeof coverage];
-		return coverage._properties[key];
-	});
-	let description = $derived.by(() => {
-		const { description } = labels;
-		if (!description) return coverage.id || '';
-		if ('value' in description) return description.value;
-		const { key } = description;
-		if (key in coverage) return coverage[key as keyof typeof coverage];
-		return coverage._properties[key];
-	});
+	function getDescriptor(coverage: Coverage, accessor?: Accessor): string | undefined {
+		if (!accessor) return undefined;
+		let value: unknown;
+		if ('key' in accessor) {
+			const { key } = accessor;
+			if (key in coverage) value = coverage[key as keyof Coverage];
+			else value = coverage._properties[key];
+		} else value = accessor.value;
+		if (!isUndefined(value)) return String(value);
+	}
+	let title = $derived(getDescriptor(coverage, labels.title));
+	let description = $derived(getDescriptor(coverage, labels.description));
 
 	const emitIndicesChange = (indices: Map<string, number>) => {
 		const host = $host();
@@ -80,7 +115,7 @@
 
 <Css host={$host()} />
 
-<Card.Root {id}>
+<Card.Root {id} class="w-full max-w-sm">
 	<Card.Header>
 		<Card.Title class="flex w-full items-center justify-between gap-3"
 			>{#if title}<p>{title}</p>{/if}
@@ -90,7 +125,7 @@
 			<Card.Description>{description}</Card.Description>
 		{/if}
 	</Card.Header>
-	<Card.Content class="flex flex-col space-y-2">
+	<Card.Content class="flex h-full flex-col space-y-2 overflow-y-auto">
 		{#if !coverage.rangeIds.size}
 			<span class="w-full content-center">Coverage has no ranges</span>
 		{:else}
@@ -142,7 +177,4 @@
 			</Tabs.Root>
 		{/if}
 	</Card.Content>
-	<Card.Footer class="flex flex-col">
-		<JsonldContext context={coverage['@context']} />
-	</Card.Footer>
 </Card.Root>

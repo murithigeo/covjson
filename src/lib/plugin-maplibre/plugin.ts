@@ -77,7 +77,7 @@ export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
 		const collection = new CoverageCollection({ type: 'CoverageCollection', coverages: [] });
 		collection.parameters = this._coveragecollection.parameters;
 		collection.parameterGroups = this._coveragecollection.parameterGroups;
-
+		collection.referencing = this._coveragecollection.referencing;
 		this._coveragecollection.coverages
 			.filter((cov) => featureIds.includes(cov.uuid))
 			.forEach((cov) => collection.addCoverage(cov.calculateIndices(point)));

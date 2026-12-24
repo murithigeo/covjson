@@ -1,12 +1,10 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as Tabs from '#lib/components/ui/tabs/index.ts';
-	import * as Sheet from '#lib/components/ui/sheet/index.ts';
 	import DataInput from '#lib/site/input.svelte';
 	import CodeSnippet from '#lib/site/CodeSnippet.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
-	import CollectionComponent from '#lib/plugin-ui/collection/coverage-collection.svelte';
-	import { CoverageCollection } from '#lib/core/index.ts';
+	import { Coverage } from '#lib/core/index.ts';
 	import Maplibre from '#lib/site/maplibre/instance.svelte';
 	import Source from '#lib/site/maplibre/source.svelte';
 	import type { MaplibrePlugin, MaplibrePluginOptions } from '#lib/plugin-maplibre/index.ts';
@@ -15,25 +13,25 @@
 	import type { MapLayerMouseEvent, MapLayerTouchEvent } from 'maplibre-gl';
 	import samples, { type Samples, type Sample } from '#lib/site/samples/index.ts';
 	import { ModeWatcher, toggleMode } from 'mode-watcher';
-	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import { SunIcon, MoonIcon, CircleChevronsDown } from '@lucide/svelte';
 	import { JsonView } from '@zerodevx/svelte-json-view';
-	import MaplibreControls from '#lib/plugin-ui/maplibre/controls.svelte';
-	import { SvelteSet } from 'svelte/reactivity';
+	import CoverageComponent from '#lib/plugin-ui/coverage/coverage.svelte';
 	const source = 'sample-data';
 	const variant = 'secondary';
 
 	let data = $state<MaplibrePluginOptions['data']>(preloads['Sample.Grid Multi ZT']);
 
-	let _data = $state<CoverageCollection>(
-		new CoverageCollection({ type: 'CoverageCollection', coverages: [] })
-	);
+	let coverage = $state<Coverage>();
 
 	const handleClick = (plugin: MaplibrePlugin, e: MapLayerMouseEvent | MapLayerTouchEvent) => {
-		_data = plugin.queryMapEvent(e);
+		coverage = undefined;
+		const collection = plugin.queryMapEvent(e);
+		const cov = collection.coverages.at(0);
+		if (!cov) return;
+		cov.referencing = cov.referencing ?? collection.referencing;
+		coverage = cov;
 	};
-	// eslint-disable-next-line svelte/no-unnecessary-state-wrap
-	let selected = $state(new SvelteSet<string>());
 </script>
 
 <div
@@ -50,45 +48,20 @@
 			/>
 			<span class="sr-only">Toggle theme</span>
 		</Button>
-		<Sheet.Root>
-			<Sheet.Trigger class={buttonVariants({ variant: 'outline' })}>Load Data</Sheet.Trigger>
-			<Sheet.Content class="gap-2"
-				><Sheet.Header
-					><Sheet.Title>Load CoverageJSON</Sheet.Title>
-					<Sheet.Description>Ranges are not supported</Sheet.Description></Sheet.Header
-				>
-				<div class="h-screen gap-2 overflow-auto">
-					<Tabs.Root value="url" class="px-4" orientation="horizontal">
-						<Tabs.List>
-							<Tabs.Trigger value="file">File</Tabs.Trigger>
-							<Tabs.Trigger value="json">JSON</Tabs.Trigger>
-							<Tabs.Trigger value="url">URL</Tabs.Trigger>
-						</Tabs.List>
-						<Tabs.Content value="file">
-							<DataInput bind:data type="file" />
-						</Tabs.Content>
-						<Tabs.Content value="json">
-							<DataInput bind:data type="text" />
-						</Tabs.Content>
-						<Tabs.Content value="url">
-							<DataInput bind:data type="url" />
-						</Tabs.Content>
-					</Tabs.Root>
-					<div class="px-4">
-						<JsonView json={data} />
-					</div>
-				</div>
-			</Sheet.Content>
-		</Sheet.Root>
+
 		<Button href="#docs" variant="outline">Docs <CircleChevronsDown /></Button>
 	</div>
-	<div class="grid w-full grid-cols-1 md:grid-cols-2" id="playground">
-		<div class="h-75 w-full md:h-full">
+	<div class="grid w-full grid-cols-1 md:grid-cols-3" id="playground">
+		<div class="h-75 w-full md:col-span-2 md:h-screen">
 			<Maplibre>
-				<Control position="bottom-left">
-					<MaplibreControls data={_data} bind:selected />
+				<Control position="top-left" class="h-30 w-full max-w-sm md:h-full">
+					{#if coverage}
+						<CoverageComponent data={coverage} id="popup-coverage" />
+					{:else}
+						<p>Click on a coverage to visualize data</p>
+					{/if}
 				</Control>
-				<Source bind:data onData={(coll) => (_data = coll)} id={source} buffer={10}>
+				<Source bind:data id={source} buffer={10} onData={() => (coverage = undefined)}>
 					{#snippet children({ source: sourceLayer })}
 						<FillLayer
 							id="polygon-based-coverages"
@@ -103,6 +76,7 @@
 								]
 							]}
 							paint={{ 'fill-color': 'grey', 'fill-opacity': 0.5 }}
+							hoverCursor="pointer"
 						/>
 						<LineLayer
 							{source}
@@ -110,12 +84,14 @@
 							onclick={(e) => handleClick(sourceLayer, e.event)}
 							filter={['in', ['get', 'domainType'], ['literal', ['Grid', 'Section', 'Trajectory']]]}
 							paint={{ 'line-color': 'black', 'line-width': 0.4 }}
+							hoverCursor="pointer"
 						/>
 						<SymbolLayer
 							id="point-based-coverages"
 							{source}
 							onclick={(e) => handleClick(sourceLayer, e.event)}
-							layout={{ 'icon-image': 'bulldozer' }}
+							layout={{ 'icon-image': 'dot' }}
+							hoverCursor="pointer"
 							filter={[
 								'in',
 								['get', 'domainType'],
@@ -137,16 +113,29 @@
 				</Source>
 			</Maplibre>
 		</div>
-		<div class="h-screen overflow-y-auto">
-			<CollectionComponent data={_data} />
+		<div class="h-screen gap-2 overflow-auto pr-5">
+			<Tabs.Root value="url" class="px-4" orientation="horizontal">
+				<Tabs.List>
+					<Tabs.Trigger value="file">File</Tabs.Trigger>
+					<Tabs.Trigger value="json">JSON</Tabs.Trigger>
+					<Tabs.Trigger value="url">URL</Tabs.Trigger>
+				</Tabs.List>
+				<Tabs.Content value="file">
+					<DataInput bind:data type="file" />
+				</Tabs.Content>
+				<Tabs.Content value="json">
+					<DataInput bind:data type="text" />
+				</Tabs.Content>
+				<Tabs.Content value="url">
+					<DataInput bind:data type="url" />
+				</Tabs.Content>
+			</Tabs.Root>
+			<div class="px-4">
+				<JsonView json={data} />
+			</div>
 		</div>
 	</div>
-	<div class="colspan-1">
-		<p>
-			Implements the following as treeshakeable ES-Modules with variants capable of use as
-			framework-agnostic Custom Elements
-		</p>
-	</div>
+
 	<div
 		class="grid grid-cols-1 **:data-[slot=card-content]:max-h-90 **:data-[slot=card-content]:scroll-fade **:data-[slot=card-content]:overflow-y-auto md:grid-cols-2"
 		id="docs"
@@ -288,9 +277,15 @@
 					I started working on this project towards the latter half of 2025. At the end of August
 					2025, I was trying to modernize the aforementioned projects but my computer died before I
 					made a single commit.
-					<br />By the time my sister gave me her laptop as a loaner, I had stopped understanding
-					the code and how to came together. So I started this project instead. So a year later,
-					this is the result.
+					<br />By the time my sister gave me her laptop as a loaner, I had moved past the code and
+					how it came together. So I started this project instead. So a year later, this is the
+					result.
+					<br />
+					<italic
+						>This project has used AI for debugging and for creating some ui components such as the
+						`range` component.</italic
+					>
+					<br />
 				</p>
 			</Card.Content>
 		</Card.Root>
@@ -338,3 +333,9 @@
 		<CodeSnippet {...sample} />
 	{/if}
 {/snippet}
+
+<style>
+	:global(#popup-coverage) {
+		font-family: var(--ui-font);
+	}
+</style>

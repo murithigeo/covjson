@@ -27,7 +27,12 @@
 </script>
 
 <script lang="ts">
-	let { view = $bindable(), parameter: key, active = $bindable() }: DataViewProps = $props();
+	let {
+		view = $bindable(),
+		parameter: key,
+		// eslint-disable-next-line no-useless-assignment
+		active = $bindable()
+	}: DataViewProps = $props();
 
 	const ctx = $derived(getCovCtx());
 	let series = $derived(ctx.config.get('series'));
@@ -42,6 +47,7 @@
 	let flatKey = $derived(getFlatKey(key));
 	let referencing = $derived(ctx.referencing);
 
+	let tooltipContainer = $derived(`chart-container-`);
 	// let isProjected=$derived(referencing?.find(d=>d.system.type==="ProjectedCRS"))
 	let labels = $derived.by(() => {
 		const entries = referencing?.csAxes
@@ -62,8 +68,6 @@
 				}
 			];
 		}
-		// // props.legend = true; // Disable because in composite, it is [object Object]
-
 		const bySeries = Object.groupBy(data, (i) => i[series]!);
 
 		return Object.entries(bySeries).map(([idx, data = []]) => ({
@@ -105,7 +109,7 @@
 	</Tabs.Content>
 	<Tabs.Content value="chart">
 		{#if !stringy}
-			<Chart.Container config={{}} class="border" id="chart-container">
+			<Chart.Container config={{}} class="min-h-50 w-full border" id={tooltipContainer}>
 				<LineChart
 					series={chartSeries}
 					{x}
@@ -115,10 +119,10 @@
 					yNice
 					brush
 					transform={{ mode: 'domain', axis: 'both' }}
-					tooltipContext={{ mode: 'bisect-x' }}
+					tooltipContext={{ mode: 'bisect-x', raiseTarget: true }}
 					points={{ r: 4 }}
 					highlight={{ lines: { stroke: 'stroke-4' }, points: { r: 6 }, axis: 'both' }}
-					padding={defaultChartPadding({ legend: true, left: 50, right: 24, top: 24 })}
+					padding={defaultChartPadding({ bottom: 30, left: 50, right: 24, top: 24 })}
 					c="{flatKey}:cat"
 					cScale={scaleOrdinal()}
 					cRange={[...(categories?.map(({ id }) => color?.[id]) || []), color?.default].map((v) =>
@@ -155,7 +159,7 @@
 					}}
 				>
 					{#snippet tooltip({ context })}
-						<Tooltip {context} active={key} {series} {labels} />
+						<Tooltip {context} active={key} {series} {labels} container={tooltipContainer} />
 					{/snippet}
 				</LineChart>
 			</Chart.Container>

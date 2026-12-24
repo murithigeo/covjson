@@ -17,7 +17,7 @@
 
 <MapLibre
 	class="h-full w-full"
-	standardControls
+	standardControls="top-right"
 	style="https://api.maptiler.com/maps/winter-v4/style.json?key=pj3BZkbRpSWczKG2Ml2w"
 	>{#snippet children({ ...props })}
 		{@render children_?.(props)}

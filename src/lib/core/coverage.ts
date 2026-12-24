@@ -80,7 +80,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 			this.parameters.set(id.toUpperCase(), new Parameter(parameters[id], id.toUpperCase()));
 
 		this.parameterGroups = parameterGroups.map((e) => new ParameterGroup(e));
-		this.uuid = nanoid();
+		this.uuid = 'uuid' in properties ? properties.uuid : nanoid();
 		this.indices = new Map(this.axesSize.keys().map((k) => [k, 0]));
 		if ('indices' in properties) this.indices = new Map([...this.indices, ...properties.indices]);
 		this.options = 'options' in properties ? properties.options : options;
@@ -191,7 +191,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		return this.domain.referencing;
 	}
 
-	set referencing(referencing: Referencing) {
+	set referencing(referencing: Referencing | undefined) {
 		this.domain.referencing = referencing;
 	}
 	async getData(ref: Reference | Map<string, number>, options?: GetDataOptions): Promise<DataRow> {

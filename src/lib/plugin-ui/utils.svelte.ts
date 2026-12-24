@@ -1,41 +1,31 @@
-import { SvelteMap } from 'svelte/reactivity';
+import type { Domain } from 'coveragejson';
 import type { Coverage } from '../core';
-import type { ParameterColor, Theme } from './types';
+import { SvelteMap } from 'svelte/reactivity';
+import type { Theme } from './types';
+import type { Color, PrimitiveColor } from './coverage/coverage.svelte';
 
-export function makeIndicesReactive(cov: Coverage) {
-	let indices = new SvelteMap(cov.indices);
+class Box {
+	value = $state(new SvelteMap<string, number>());
+	constructor(v: Map<string, number>) {
+		v.forEach((v, k) => this.value.set(k, v));
+	}
+}
+
+export function makeIndicesReactive<D extends Domain>(cov: Coverage<D>) {
+	const indices = new Box(cov.indices);
 	Object.defineProperty(cov, 'indices', {
-		get: () => indices,
-		set: (v) => (indices = new SvelteMap(v)),
+		get: () => indices.value,
+		set: (v) => {
+			indices.value = v;
+		},
 		configurable: true,
 		enumerable: true
 	});
 	return cov;
 }
-// class Box<T> {
-// 	value = $state<T>();
-// 	constructor(v: T) {
-// 		this.value = v;
-// 	}
-// }
-
-// export function makePropReactive<T, V extends keyof T>(obj: T, prop: V) {
-// 	let box = $state(obj[prop]);
-// 	Object.defineProperty(obj, prop, {
-// 		get: () => box,
-// 		set: (v) => {
-// 			box = v;
-// 		},
-// 		configurable: true,
-// 		enumerable: true
-// 	});
-// 	return obj;
-// }
-
-export function getColor(color: ParameterColor, theme: Theme): ParameterColor<string> {
-	const themeColor = (color: string | Record<Theme, string>) =>
-		typeof color === 'string' ? color : color[theme];
+export function getColor(color: Color<object | string>, theme: Theme): Color<string> {
+	const themeColor = (color: PrimitiveColor) => (typeof color === 'string' ? color : color[theme]);
 	const colors = Object.entries(color).map(([k, color]) => [k, themeColor(color)] as const);
 
-	return Object.fromEntries(colors) as ParameterColor<string>;
+	return Object.fromEntries(colors) as Color<string>;
 }

@@ -1,16 +1,6 @@
 import type { Coverage } from '#lib/core/coverage.ts';
 import { createContext, onDestroy, onMount } from 'svelte';
-import type {
-	Axis,
-	ChartDimension,
-	Color,
-	Colors,
-	CoverageProps,
-	GetPolygonLabel,
-	ParameterColor,
-	RangeStatistics,
-	Theme
-} from '../types';
+import type { Axis, ChartDimension, GetPolygonLabel, RangeStatistics, Theme } from '../types';
 import {
 	axisOptionsToList,
 	cartesianProduct,
@@ -25,7 +15,8 @@ import {
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { defaultColor } from './constants';
 import { themeWatch } from '../css/utils';
-import { makeIndicesReactive } from '../utils.svelte';
+import { getColor, makeIndicesReactive } from '../utils.svelte';
+import type { Color, Colors, CoverageProps } from './coverage.svelte';
 
 export class CoverageContext {
 	theme = $state<Theme>('light');
@@ -40,7 +31,7 @@ export class CoverageContext {
 	axisNames = new SvelteMap<string, SvelteSet<number>>();
 	axesSize = $derived(new SvelteMap<string, number>(this.coverage?.axesSize));
 	stats = new SvelteMap<string, RangeStatistics>();
-	colors = new SvelteMap<string, ParameterColor>();
+	colors = new SvelteMap<string, Color>();
 	tooltip = $state<Array<DataRow>>([]);
 	data = new SvelteMap<ReturnType<typeof this.buildDataKey>, DataRow>();
 	referencing = $state<Referencing>();
@@ -54,7 +45,9 @@ export class CoverageContext {
 	);
 	chartColor = $derived(this.getChartColors(this.theme, this.colors));
 
-	constructor() {
+	constructor(coverage: Coverage) {
+		this.coverage = coverage;
+		this.referencing = coverage.referencing;
 		onMount(() => themeWatch((th) => (this.theme = th)));
 		$effect(() => {
 			const controller = new AbortController();
@@ -224,16 +217,15 @@ export class CoverageContext {
 			}
 			for (const an of axisNames) {
 				const idx = record[an] as number;
+				//@ts-expect-error improper extension
 				record[`${an}:val:chart`] = this.resolve(an, idx, { chart: true, format: false });
+				//@ts-expect-error improper extension
 				record[`${an}:val:tooltip`] = this.resolve(an, idx, { chart: false, format: true });
 			}
 			this.data.set(key, record);
 		}
 	}
-	updateColor(id: string, colors?: ParameterColor) {
-		if (!colors) colors = { default: defaultColor };
-		this.colors.set(id, { ...colors, ...(this.colors.get(id) || {}) });
-	}
+
 	setConfig(opts: Pick<CoverageProps, 'axisNames' | 'config'> & { coverage: Coverage }) {
 		const defaults = this.defaultAxesConfigs(opts.coverage);
 		opts.axisNames = opts.axisNames || defaults.axisNames;
@@ -258,6 +250,7 @@ export class CoverageContext {
 			if (range.type === 'NdArray') this.updateRangeStats(id, range);
 		}
 		this.coverage = coverage;
+		if (coverage.referencing) this.referencing = coverage.referencing;
 	}
 	format(id: string, val: string | number | null) {
 		if (isNull(val)) return 'NULL';
@@ -265,18 +258,17 @@ export class CoverageContext {
 		return this.coverage?.parameters.get(id)?.unit?.format(val) ?? val.toString();
 	}
 
-	getChartColors(theme: typeof this.theme, colors: SvelteMap<string, ParameterColor>) {
+	getChartColors(theme: typeof this.theme, colors: SvelteMap<string, Color>) {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const cols = new Map<string, ParameterColor<string>>();
-		const getColor = (color: Color) => (typeof color === 'string' ? color : color[theme]);
+		const cols = new Map<string, Color<string>>();
 		for (const [paramId, color] of colors) {
-			const color_ = Object.entries(color).map(([id, color]) => [id, getColor(color)]);
-			cols.set(paramId, Object.fromEntries(color_));
+			cols.set(paramId, getColor(color, theme));
 		}
 
 		return cols;
 	}
 	setReferencing(referencing?: Referencing) {
+		if (!referencing || this.referencing) return;
 		this.referencing = referencing;
 	}
 }
@@ -295,23 +287,3 @@ export function calculateMedian<T extends string | number>(vals: Array<T>): T | 
 	}
 	return vals.at(index) ?? null;
 }
-
-// class Box {
-// 	value = $state(new SvelteMap<string, number>());
-// 	constructor(v: Map<string, number>) {
-// 		v.forEach((v, k) => this.value.set(k, v));
-// 	}
-// }
-
-// function makeIndicesReactive(cov: Coverage) {
-// 	const indices = new Box(cov.indices);
-// 	Object.defineProperty(cov, 'indices', {
-// 		get: () => indices.value,
-// 		set: (v) => {
-// 			indices.value = v;
-// 		},
-// 		configurable: true,
-// 		enumerable: true
-// 	});
-// 	return cov;
-// }

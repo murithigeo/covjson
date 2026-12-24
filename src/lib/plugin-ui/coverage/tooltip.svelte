@@ -1,14 +1,27 @@
-<script lang="ts">
-	import { Tooltip } from 'layerchart';
-	import type { Data, TooltipProps } from '../types.js';
+<script lang="ts" module>
+	import { Tooltip, type ChartState } from 'layerchart';
+	import type { Axis, Data } from '../types.js';
 	import { CustomDate, isNull, isUndefined, type DataRow } from '#lib/core/index.js';
 	import type { ComponentProps } from 'svelte';
 	import { CoverageContext, getCovCtx } from './ctx.svelte.js';
 
 	type TooltipItemProps = ComponentProps<typeof Tooltip.Item>;
-	let { active, context, series, labels }: TooltipProps = $props();
+	export interface TooltipProps {
+		series: Axis | undefined;
+		context: ChartState<DataRow>;
+		/**
+		 * The current active parameter
+		 */
+		active: string;
+		labels: Partial<Record<string, string>> | undefined;
+		container?: HTMLElement | string;
+	}
+</script>
 
-	const ctx = getCovCtx();
+<script lang="ts">
+	let { active, context, series, labels, container: target }: TooltipProps = $props();
+
+	const ctx = $derived(getCovCtx());
 	let visibleSeries = $derived.by(() => {
 		let keys: string[];
 		if (context.series.highlightKey) keys = [context.series.highlightKey];
@@ -73,7 +86,7 @@
 			}
 			return {
 				header,
-				rows: rangeIds.map(([key, id], i) => {
+				rows: rangeIds.map(([key, id]) => {
 					const value = row[`${id}:parameter`];
 					return {
 						key,
@@ -118,7 +131,7 @@
 	});
 </script>
 
-<Tooltip.Root pointerEvents portal={{ target: 'chart-container' }} variant="none">
+<Tooltip.Root pointerEvents portal={{ target }} variant="none">
 	<div
 		class="grid min-w-36 items-start gap-1.5 rounded-none border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl"
 	>
