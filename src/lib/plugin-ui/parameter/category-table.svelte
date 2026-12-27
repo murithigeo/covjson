@@ -1,12 +1,13 @@
 <script lang="ts">
 	import * as Table from '#lib/components/ui/table/index.js';
 	import type { Category } from '#lib/core/parameters.js';
-	import Color from '../common/colour-swatch.svelte';
-	import type { Frequencies, ParameterColor } from '../types.js';
+	import ColorSwatch from '../common/colour-swatch.svelte';
+	import type { Frequencies } from '../types.js';
+	import type { Color } from '#lib/plugin-ui/coverage/coverage.svelte';
 
 	interface Props {
 		data: Category[];
-		color?: ParameterColor<string>;
+		color?: Color<string>;
 		/**
 		 * The count of each category
 		 */
@@ -35,14 +36,14 @@
 	<Table.Body>
 		{#if categories}
 			{#each categories as { id, label, description } (id)}
-				{@const rowspan = label.size + description.size}
+				{const rowspan = $derived(label.size + description.size)}
 				{#each label as [lang, value], i (lang)}
 					<Table.Row>
 						{#if i === 0}
 							{#if showcolor}
-								<Table.Cell {rowspan} class="rounded-full"
-									><Color color={color?.[id] ?? color?.default} /></Table.Cell
-								>
+								<Table.Cell {rowspan} class="rounded-full">
+									<ColorSwatch color={color?.[id] ?? color?.default} />
+								</Table.Cell>
 							{/if}
 							<Table.Cell {rowspan}>{id}</Table.Cell>
 							{#if frequencies}
@@ -58,9 +59,9 @@
 				{#each description as [lang, value], i (lang)}
 					<Table.Row>
 						{#if i === 0}
-							<Table.Cell rowspan={description.size} class="whitespace-normal"
-								>Description</Table.Cell
-							>
+							<Table.Cell rowspan={description.size} class="whitespace-normal">
+								Description
+							</Table.Cell>
 						{/if}
 						<Table.Cell>{description.getTagName(lang)}</Table.Cell>
 						<Table.Cell {lang}>{value}</Table.Cell>

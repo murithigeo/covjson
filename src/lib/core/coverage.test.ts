@@ -63,3 +63,21 @@ describe('.subsetting', () => {
 	it('does not overwrite if cloned');
 	it('gets the correct data');
 });
+
+describe('.toJSON', () => {
+	describe('ssr=true', () => {
+		const copy = coverage.toJSON(true);
+		it('indices included', () => {
+			expect(copy).haveOwnProperty('indices');
+		});
+		it('uuid included and matches', () => {
+			expect(new Coverage(copy).uuid).toEqual(coverage.uuid);
+		});
+	});
+	describe('ssr=false', () => {
+		const copy = coverage.toJSON(false);
+		it('indices not included', () => {
+			expect(copy).not.haveOwnProperty('indices');
+		});
+	});
+});

@@ -76,23 +76,24 @@ export class CoverageCollection<D extends Domain = Domain> extends Base<CovColl<
 		}
 		return this;
 	}
-	toJSON(normalize = true): Omit<CovColl<D>, 'coverages'> & {
-		options: CoverageOptions;
-		coverages: ReturnType<Coverage<D>['toJSON']>[];
-	} {
-		return {
+	toJSON(ssr = true) {
+		const doc: CovColl<D> = {
 			...this._properties,
 			type: this.type,
-			//@ts-expect-error upstream conflict
-			domainType: this.domainType,
-			coverages: this.coverages.map((cov) => cov.toJSON(normalize)),
-			parameters: this.parameters
-				.entries()
-				.reduce((l, [id, param]) => ({ ...l, [id]: param.toJSON() }), {}),
+
+			coverages: this.coverages.map((cov) => cov.toJSON(ssr)),
+			parameters: Object.fromEntries(
+				this.parameters
+					.entries()
+					.toArray()
+					.map(([k, v]) => [k, v.toJSON(ssr)])
+			),
+
 			parameterGroups: this.parameterGroups.map((e) => e.toJSON()),
-			referencing: this.referencing?.toJSON(),
-			options: this.options
+			referencing: this.referencing?.toJSON()
 		};
+		if (!ssr) return doc;
+		return { ...doc, options: this.options };
 	}
 	get featurecollection(): FeatureCollection<
 		InferDomainClass<D>['geometry'],

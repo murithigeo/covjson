@@ -1,12 +1,13 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as Tabs from '#lib/components/ui/tabs/index.ts';
-	import DataInput from '#lib/site/input.svelte';
+	import { Input } from '#lib/components/ui/input/index.ts';
 	import CodeSnippet from '#lib/site/CodeSnippet.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Coverage } from '#lib/core/index.ts';
 	import Maplibre from '#lib/site/maplibre/instance.svelte';
 	import Source from '#lib/site/maplibre/source.svelte';
+	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
 	import type { MaplibrePlugin, MaplibrePluginOptions } from '#lib/plugin-maplibre/index.ts';
 	import preloads from '#lib/site/data.ts';
 	import { FillLayer, LineLayer, SymbolLayer, Control } from 'svelte-maplibre';
@@ -14,14 +15,35 @@
 	import samples, { type Samples, type Sample } from '#lib/site/samples/index.ts';
 	import { ModeWatcher, toggleMode } from 'mode-watcher';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { SunIcon, MoonIcon, CircleChevronsDown } from '@lucide/svelte';
-	import { JsonView } from '@zerodevx/svelte-json-view';
+	import Ajv from 'ajv';
+	import {
+		SunIcon,
+		MoonIcon,
+		CircleChevronsDown,
+		ArrowRight,
+		FileBracesIcon,
+		LinkIcon,
+		type LucideProps,
+		CloudCheckIcon
+	} from '@lucide/svelte';
 	import CoverageComponent from '#lib/plugin-ui/coverage/coverage.svelte';
+	import schema from '#lib/site/schemas/1.0.json' with { type: 'json' };
+	import { load } from '#lib/core/index.ts';
+	import CodeMirror from 'svelte-codemirror-editor';
+	import { jsonSchema } from 'codemirror-json-schema';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
+	import type { Component } from 'svelte';
+	import { Textarea } from '#lib/components/ui/textarea/index.ts';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
+	import presets from '#lib/site/data.ts';
 	const source = 'sample-data';
 	const variant = 'secondary';
 
+	type NonStringData = Exclude<MaplibrePluginOptions['data'], string>;
 	let data = $state<MaplibrePluginOptions['data']>(preloads['Sample.Grid Multi ZT']);
+	let value = $state<NonStringData>();
 
+	$effect(() => loadData(data));
 	let coverage = $state<Coverage>();
 
 	const handleClick = (plugin: MaplibrePlugin, e: MapLayerMouseEvent | MapLayerTouchEvent) => {
@@ -31,6 +53,32 @@
 		if (!cov) return;
 		cov.referencing = cov.referencing ?? collection.referencing;
 		coverage = cov;
+	};
+
+	function loadData(data: MaplibrePluginOptions['data']): void {
+		if (typeof data === 'object') value = data;
+		else load(data).then((d) => (value = d));
+	}
+
+	let inputType = $state<'file' | 'url'>('url');
+
+	let files = $state<FileList>();
+	let url = $state<string>();
+
+	const icons = { file: FileBracesIcon, url: LinkIcon } satisfies Record<
+		typeof inputType,
+		Component<LucideProps>
+	>;
+	const validator = new Ajv().compile(schema);
+	const getValue = () => JSON.stringify(value ?? {}, null, 2);
+	const setValue = (v: string) => {
+		const val = JSON.parse(v);
+		const valid = validator(val);
+		if (valid) value = val;
+		else {
+			console.log(validator.errors);
+			// Render errors
+		}
 	};
 </script>
 
@@ -61,7 +109,7 @@
 						<p>Click on a coverage to visualize data</p>
 					{/if}
 				</Control>
-				<Source bind:data id={source} buffer={10} onData={() => (coverage = undefined)}>
+				<Source bind:data={value} id={source} buffer={10} onData={() => (coverage = undefined)}>
 					{#snippet children({ source: sourceLayer })}
 						<FillLayer
 							id="polygon-based-coverages"
@@ -113,26 +161,62 @@
 				</Source>
 			</Maplibre>
 		</div>
-		<div class="h-screen gap-2 overflow-auto pr-5">
-			<Tabs.Root value="url" class="px-4" orientation="horizontal">
-				<Tabs.List>
-					<Tabs.Trigger value="file">File</Tabs.Trigger>
-					<Tabs.Trigger value="json">JSON</Tabs.Trigger>
-					<Tabs.Trigger value="url">URL</Tabs.Trigger>
-				</Tabs.List>
-				<Tabs.Content value="file">
-					<DataInput bind:data type="file" />
-				</Tabs.Content>
-				<Tabs.Content value="json">
-					<DataInput bind:data type="text" />
-				</Tabs.Content>
-				<Tabs.Content value="url">
-					<DataInput bind:data type="url" />
-				</Tabs.Content>
-			</Tabs.Root>
-			<div class="px-4">
-				<JsonView json={data} />
-			</div>
+		<div class="h-screen gap-2 grid overflow-auto pr-5 w-auto">
+			<ButtonGroup.Root class="w-full space-x-2">
+				<ToggleGroup.Root
+					type="single"
+					variant="outline"
+					bind:value={inputType}
+					orientation="vertical"
+					class="mr-2"
+				>
+					{#each Object.entries(icons) as [value, Icon], i (i)}
+						<ToggleGroup.Item {value}>
+							<Icon class={inputType === value ? 'fill-foreground' : ''} />
+						</ToggleGroup.Item>
+					{/each}
+				</ToggleGroup.Root>
+				{#if inputType === 'file'}
+					<Input type="file" bind:files />
+				{:else}
+					<Textarea bind:value={url} />
+				{/if}
+				<ButtonGroup.Root orientation="vertical">
+					<Button
+						aria-label="Load"
+						size="icon"
+						variant="outline"
+						onclick={() => {
+							if (inputType === 'file') {
+								files
+									?.item(0)
+									?.text()
+									.then((txt) => (value = JSON.parse(txt)));
+							} else if (url) data = url;
+						}}
+					>
+						<ArrowRight />
+					</Button>
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<Button {...props} variant="outline" class="pl-2!" size="icon">
+									<CloudCheckIcon />
+								</Button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="w-auto">
+							{#each Object.entries(presets) as [k, url] (k)}
+								<DropdownMenu.CheckboxItem onclick={() => (data = url)} checked={url === data}>
+									{k}
+								</DropdownMenu.CheckboxItem>
+							{/each}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				</ButtonGroup.Root>
+			</ButtonGroup.Root>
+
+			<CodeMirror lineWrapping bind:value={getValue, setValue} extensions={[jsonSchema(schema)]} />
 		</div>
 	</div>
 
@@ -143,10 +227,10 @@
 		<Card.Root id="integrations" class="col-span-1 w-full md:col-span-2">
 			<Card.Header>
 				<Card.Title>Integrations</Card.Title>
-				<Card.Description
-					>Being spatio-temporal, linking these two aspects is the key to effective use of this
-					format</Card.Description
-				>
+				<Card.Description>
+					Being spatio-temporal, linking these two aspects is the key to effective use of this
+					format
+				</Card.Description>
 				<Card.Action>
 					<Badge {variant}>Integrations</Badge>
 				</Card.Action>
@@ -158,10 +242,10 @@
 		<Card.Root id="domain">
 			<Card.Header>
 				<Card.Title>Domain</Card.Title>
-				<Card.Description
-					>A domain object is a CoverageJSON object which defines a set of positions and their
-					extent in one or more referencing systems</Card.Description
-				>
+				<Card.Description>
+					A domain object is a CoverageJSON object which defines a set of positions and their extent
+					in one or more referencing systems
+				</Card.Description>
 				<Card.Action>
 					<Badge {variant}>CoverageJSON</Badge>
 				</Card.Action>
@@ -173,13 +257,16 @@
 				<Card.Description>
 					Implements the <a
 						href="https://docs.ogc.org/cs/21-069r2/21-069r2.html#_0c82b6df-30f7-4d54-b90f-a0f98e75deed"
-						class="font-medium">NdArray</a
+						class="font-medium"
 					>
+						NdArray
+					</a>
 					and the
 					<a
 						href="https://docs.ogc.org/cs/21-069r2/21-069r2.html#_57f9bc0e-3cd5-4c33-a213-4fbd9b3bfaf9"
-						>TiledNdArray</a
-					> containing linked NdArray documents as a single unified interface
+					>
+						TiledNdArray
+					</a> containing linked NdArray documents as a single unified interface
 				</Card.Description>
 				<Card.Action>
 					<Badge {variant}>CoverageJSON</Badge>
@@ -190,9 +277,9 @@
 		<Card.Root id="coverage-collection">
 			<Card.Header>
 				<Card.Title>Coverage Collection</Card.Title>
-				<Card.Description
-					>Contains multiple coverages often sharing the same Referencing and Parameter metadata</Card.Description
-				>
+				<Card.Description>
+					Contains multiple coverages often sharing the same Referencing and Parameter metadata
+				</Card.Description>
 				<Card.Action>
 					<Badge {variant}>CoverageJSON</Badge>
 				</Card.Action>
@@ -202,8 +289,8 @@
 		<Card.Root id="coverage">
 			<Card.Header>
 				<Card.Title>Coverage</Card.Title>
-				<Card.Description
-					>Combines the <a href="#domain">Domain</a>, <a href="#parameter">Parameter</a>,
+				<Card.Description>
+					Combines the <a href="#domain">Domain</a>, <a href="#parameter">Parameter</a>,
 					<a href="#range">Range</a> documents to describe environmental values
 				</Card.Description>
 				<Card.Action>
@@ -214,8 +301,8 @@
 		<Card.Root id="i18n">
 			<Card.Header>
 				<Card.Title>I18N</Card.Title>
-				<Card.Description
-					>Represents a string in multiple languages where each key is a language tag as defined in
+				<Card.Description>
+					Represents a string in multiple languages where each key is a language tag as defined in
 					<a href="http://tools.ietf.org/html/bcp47">BCP 47</a>, and the value is the string in that
 					language.
 				</Card.Description>
@@ -227,10 +314,10 @@
 		<Card.Root id="parameter">
 			<Card.Header>
 				<Card.Title>Parameter</Card.Title>
-				<Card.Description
-					>Parameter objects represent metadata about the values of the coverage in terms of the
-					observed property (like water temperature), the units, and categorical classes.</Card.Description
-				>
+				<Card.Description>
+					Parameter objects represent metadata about the values of the coverage in terms of the
+					observed property (like water temperature), the units, and categorical classes.
+				</Card.Description>
 				<Card.Action>
 					<Badge {variant}>Metadata</Badge>
 				</Card.Action>
@@ -240,10 +327,10 @@
 		<Card.Root id="parameter-group">
 			<Card.Header>
 				<Card.Title>Parameter Group</Card.Title>
-				<Card.Description
-					>Parameter group objects represent logical groups of parameters, for example vector
-					quantities.</Card.Description
-				>
+				<Card.Description>
+					Parameter group objects represent logical groups of parameters, for example vector
+					quantities.
+				</Card.Description>
 				<Card.Action>
 					<Badge {variant}>Metadata</Badge>
 				</Card.Action>
@@ -265,9 +352,9 @@
 				<ul class="flex w-full flex-wrap gap-2">
 					<li><a href="https://github.com/Reading-eScience-Centre/covutils">covutils</a></li>
 					<li>
-						<a href="https://github.com/Reading-eScience-Centre/leaflet-coverage"
-							>leaflet-coverage</a
-						>
+						<a href="https://github.com/Reading-eScience-Centre/leaflet-coverage">
+							leaflet-coverage
+						</a>
 					</li>
 					<li>
 						<a href="https://github.com/Reading-eScience-Centre/covjson-reader">covjson-reader</a>
@@ -281,10 +368,10 @@
 					how it came together. So I started this project instead. So a year later, this is the
 					result.
 					<br />
-					<italic
-						>This project has used AI for debugging and for creating some ui components such as the
-						`range` component.</italic
-					>
+					<italic>
+						This project has used AI for debugging and for creating some ui components such as the
+						`range` component.
+					</italic>
 					<br />
 				</p>
 			</Card.Content>

@@ -1,5 +1,5 @@
 import { type Coverage, type CoverageCollection, type InferDomainClass } from '#lib/core/index.js';
-import { type GeoJSONSourceSpecification, type MapLayerEventType } from 'maplibre-gl';
+import { type GeoJSONSourceSpecification } from 'maplibre-gl';
 import type { Coverage as Cov, CoverageCollection as CovColl, Domain } from 'coveragejson';
 
 type GeoJSONSourceOptions = Omit<GeoJSONSourceSpecification, 'data' | 'type'>;
@@ -7,8 +7,6 @@ type GeoJSONSourceOptions = Omit<GeoJSONSourceSpecification, 'data' | 'type'>;
 export interface PluginOptions<D extends Domain = Domain> extends GeoJSONSourceOptions {
 	data:
 		string | Cov<D> | CovColl<D> | D | Coverage<D> | InferDomainClass<D> | CoverageCollection<D>;
-	type: 'coveragejson';
-
 	/**
 	 * Callback to execute when data is set or updated
 	 */
@@ -18,23 +16,6 @@ export interface PluginOptions<D extends Domain = Domain> extends GeoJSONSourceO
 	 * If you know that data is OGC:CRS84, then pass false
 	 */
 	reproject?: boolean;
-	/**
-	 * Handle when a range is loaded instead of a Coverage,CoverageCollection or Domain
-	 */
-	onRangeLoadError?: (data: PluginOptions<D>['data']) => void;
-	/**
-	 * Automatically handle events for your layers
-	 */
-	listenTo?: {
-		/**
-		 * The events to listen to
-		 */
-		events: Array<keyof MapLayerEventType>;
-		/**
-		 * Must exist upon listening
-		 */
-		layerIds: string[];
-	};
 }
 
 export interface CoverageJSONSourceDiff<D extends Domain = Domain> {

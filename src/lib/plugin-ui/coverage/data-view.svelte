@@ -109,7 +109,7 @@
 	</Tabs.Content>
 	<Tabs.Content value="chart">
 		{#if !stringy}
-			<Chart.Container config={{}} class="min-h-50 w-full border" id={tooltipContainer}>
+			<Chart.Container config={{}} class="min-h-50 w-full border pb-2" id={tooltipContainer}>
 				<LineChart
 					series={chartSeries}
 					{x}

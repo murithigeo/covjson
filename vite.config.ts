@@ -3,17 +3,9 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
 import adapter from '@sveltejs/adapter-vercel';
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import json5Plugin from 'vite-plugin-json5';
-
-const file = fileURLToPath(new URL('package.json', import.meta.url));
-const json = readFileSync(file, 'utf8');
-const pkg = JSON.parse(json);
-
+import path from 'node:path';
 export default defineConfig({
 	plugins: [
-		json5Plugin(),
 		tailwindcss(),
 		sveltekit({
 			compilerOptions: {
@@ -25,6 +17,11 @@ export default defineConfig({
 			adapter: adapter()
 		})
 	],
+
+	ssr: {
+		noExternal: ['codemirror-json-schema'],
+		optimizeDeps: { include: ['codemirror-json-schema'] }
+	},
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
@@ -53,5 +50,7 @@ export default defineConfig({
 			}
 		]
 	},
-	define: { PKG: pkg }
+	resolve: {
+		alias: { '@internal/ui': path.resolve('src/vendor/internal-ui/index.ts') }
+	}
 });

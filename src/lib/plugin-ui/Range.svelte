@@ -11,7 +11,6 @@
 		cartesianProduct,
 		CustomDate,
 		getFlatKey,
-		isNull,
 		isUndefined,
 		Range,
 		type DataRow
@@ -40,10 +39,10 @@
 		axesSize: an,
 		totalSize: ts,
 		labels,
-		flatKey: _key = getFlatKey(key)
+		flatKey = getFlatKey(key)
 	}: RangeProps = $props();
 
-	const catKey = $derived(`${_key}:cat`);
+	const catKey = $derived(`${flatKey}:cat`);
 	let range = $derived.by<Range | undefined>(() => {
 		if (Array.isArray(d)) return undefined;
 		if ('__' in d) return d;
@@ -106,6 +105,12 @@
 		if (suffix) label += `(${suffix})`;
 		return label;
 	};
+	function parse(row: DataRow) {
+		return {
+			value: row[flatKey] ?? 'null',
+			category: row[catKey]
+		};
+	}
 </script>
 
 <Css host={$host()} />
@@ -175,24 +180,28 @@
 		axisName: Axis | string;
 	}[];
 })}
-	{@const [axisName, max] = axesSize[depth]}
-	{@const isLastAxis = depth === axesSize.length - 1}
+	{let [axisName, max] = $derived(axesSize[depth])}
+	{let isLastAxis = $derived(depth === axesSize.length - 1)}
 
 	<!-- Only iterate over indices ('ani') that actually exist in the remaining data -->
-	{@const validIndices = [...Array(max).keys()].filter((ani) =>
-		currentRows.some((r) => r[axisName] === ani)
+	{let validIndices = $derived(
+		[...Array(max).keys()].filter((ani) => currentRows.some((r) => r[axisName] === ani))
 	)}
 
 	{#each validIndices as ani, index (ani)}
 		<!-- Filter data for this specific axis value -->
-		{@const matchedRows = currentRows.filter((r) => r[axisName] === ani)}
+		{const matchedRows = $derived(currentRows.filter((r) => r[axisName] === ani))}
 
 		<!-- Create the cell for the current level -->
-		{@const currentCell:(typeof inheritedCells)[0] = { axisName, index: ani, rowspan: matchedRows.length }}
+		{const currentCell: (typeof inheritedCells)[0] = $derived({
+			axisName,
+			index: ani,
+			rowspan: matchedRows.length
+		})}
 
 		<!-- CRITICAL: Only pass the inherited rowspans down to the VERY FIRST child group (index === 0).
 		 	Subsequent groups in this loop just render their own cell. -->
-		{@const cellsToRender = index === 0 ? [...inheritedCells, currentCell] : [currentCell]}
+		{const cellsToRender = $derived(index === 0 ? [...inheritedCells, currentCell] : [currentCell])}
 
 		{#if isLastAxis}
 			<!-- We hit the innermost axis. Now we actually render the Table.Rows -->
@@ -210,11 +219,11 @@
 						{/each}
 					{/if}
 
-					{@const { [_key]: value, [catKey]: category } = row}
+					{let { value, category } = $derived(parse(row))}
 					<!-- Render the leaf row values -->
-					<Table.Cell class="border break-all whitespace-normal"
-						>{isNull(value) ? 'null' : isUndefined(value) ? 'null' : value}</Table.Cell
-					>
+					<Table.Cell class="border break-all whitespace-normal">
+						{value}
+					</Table.Cell>
 					{#if categoric}
 						<Table.Cell class="border break-all whitespace-normal">{category}</Table.Cell>
 					{/if}

@@ -82,7 +82,9 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		this.parameterGroups = parameterGroups.map((e) => new ParameterGroup(e));
 		this.uuid = 'uuid' in properties ? properties.uuid : nanoid();
 		this.indices = new Map(this.axesSize.keys().map((k) => [k, 0]));
-		if ('indices' in properties) this.indices = new Map([...this.indices, ...properties.indices]);
+		if ('indices' in properties) {
+			this.indices = new Map([...this.indices, ...Object.entries(properties.indices)]);
+		}
 		this.options = 'options' in properties ? properties.options : options;
 	}
 
@@ -174,7 +176,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		if (!ssr) return cov;
 		return {
 			...cov,
-			indices: [...this.indices.entries()],
+			indices: Object.fromEntries(this.indices.entries()),
 			uuid: this.uuid,
 			options: this.options,
 			rangeIds: Object.fromEntries(this.rangeIds.entries())

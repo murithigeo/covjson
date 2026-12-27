@@ -46,8 +46,7 @@ export class CoverageContext {
 	chartColor = $derived(this.getChartColors(this.theme, this.colors));
 
 	constructor(coverage: Coverage) {
-		this.coverage = coverage;
-		this.referencing = coverage.referencing;
+		$effect(() => this.setCoverage(coverage));
 		onMount(() => themeWatch((th) => (this.theme = th)));
 		$effect(() => {
 			const controller = new AbortController();

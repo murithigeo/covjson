@@ -1,2 +1,191 @@
 export type { PluginOptions as MaplibrePluginOptions } from './types.js';
-export * from './plugin.js';
+
+import {
+	type Dispatcher,
+	type Evented,
+	GeoJSONSource,
+	type MapGeoJSONFeature,
+	type GeoJSONSourceDiff,
+	type GeoJSONFeatureDiff,
+	LngLat,
+	type MapLayerTouchEvent,
+	type MapLayerMouseEvent
+} from 'maplibre-gl';
+import {
+	CoverageCollection,
+	type InferDomainClass,
+	Range,
+	Referencing,
+	getDomain,
+	isNdArray,
+	load,
+	Parameter,
+	isNull,
+	CRS84,
+	Coverage
+} from '#lib/core/index.ts';
+import type { PluginOptions, CoverageJSONSourceDiff } from './types.d.ts';
+import type { Domain, Position } from 'coveragejson';
+import type { Feature } from 'geojson';
+
+export class MaplibrePlugin<D extends Domain = Domain> extends GeoJSONSource {
+	_coveragecollection: CoverageCollection<D>;
+	_referencing?: Referencing;
+	options: PluginOptions<D>;
+	constructor(
+		id: string,
+		options: PluginOptions<D>,
+		dispatcher: Dispatcher,
+		eventedParent: Evented
+	) {
+		super(
+			id,
+			{
+				...options,
+				data: { type: 'FeatureCollection', features: [] },
+				type: 'geojson',
+				promoteId: 'uuid'
+			},
+			dispatcher,
+			eventedParent
+		);
+
+		this.options = options;
+		this._coveragecollection = new CoverageCollection({
+			type: 'CoverageCollection',
+			coverages: []
+		});
+		this.setCovData(options.data);
+		if (options.reproject) {
+			new Referencing()
+				.to({ crs: { id: CRS84, z: false } })
+				.then((ref) => (this._referencing = ref));
+		}
+	}
+
+	getCoveragesFromFeatureList(features: (MapGeoJSONFeature | Feature)[], point: Position | LngLat) {
+		const featureIds = features
+			.filter((d) => !isNull(d.properties))
+			.map(({ properties }) => properties!.uuid as string);
+		if (point instanceof LngLat) point = point.wrap().toArray();
+		const collection = new CoverageCollection({ type: 'CoverageCollection', coverages: [] });
+		collection.parameters = this._coveragecollection.parameters;
+		collection.parameterGroups = this._coveragecollection.parameterGroups;
+		collection.referencing = this._coveragecollection.referencing;
+		this._coveragecollection.coverages
+			.filter((cov) => featureIds.includes(cov.uuid))
+			.forEach((cov) => collection.addCoverage(cov.calculateIndices(point)));
+		return collection;
+	}
+
+	async loadCovData(data: PluginOptions<D>['data']): Promise<CoverageCollection<D>> {
+		if (typeof data !== 'object') {
+			const _data = await load<CoverageJSON.CoverageJSON>(data);
+			if (isNdArray(_data)) throw new RangeLoadError(data);
+			data = _data as Exclude<PluginOptions<D>['data'], string>;
+		}
+
+		switch (data.type) {
+			case 'Domain':
+				data = new Coverage<D>({ type: 'Coverage', domain: data, ranges: {} });
+			// eslint-disable-next-line no-fallthrough
+			case 'Coverage':
+				data = new CoverageCollection({ type: 'CoverageCollection', coverages: [data] });
+			// eslint-disable-next-line no-fallthrough
+			case 'CoverageCollection':
+				if (data instanceof CoverageCollection) return data;
+				return CoverageCollection.load<D>(data);
+		}
+	}
+
+	async setCovData(data: PluginOptions<D>['data']) {
+		this._coveragecollection = await this.loadCovData(data)
+			.then(async (data) => {
+				if (!this._referencing) return data;
+				return await data.reproject(this._referencing);
+			})
+			.then((data) => {
+				this.options.onData?.(data);
+				return data;
+			});
+
+		this.setData(this._coveragecollection.featurecollection);
+	}
+
+	queryMapEvent(e: MapLayerTouchEvent | MapLayerMouseEvent) {
+		return this.getCoveragesFromFeatureList(e.features || [], e.lngLat);
+	}
+
+	async updateCovData(diff: CoverageJSONSourceDiff<D>): Promise<void> {
+		const geojsonDiff: GeoJSONSourceDiff = { add: [], update: [], remove: [] };
+		if (diff.add) {
+			for (let cov of diff.add) {
+				if (!(cov instanceof Coverage)) cov = await Coverage.load(cov);
+				this._coveragecollection.coverages.push(cov);
+				geojsonDiff.add?.push(cov.feature);
+			}
+		}
+		if (diff.remove) {
+			diff.remove.forEach((id) => {
+				const idx = this._coveragecollection.coverages.findIndex((cov) => cov.uuid === id);
+				if (idx < 0) return;
+				this._coveragecollection.coverages.splice(idx, 1);
+			});
+		}
+
+		if (diff.update) {
+			for (const update of diff.update) {
+				const idx = this._coveragecollection.coverages.findIndex((cov) => cov.uuid === update.uuid);
+				if (idx < 0) continue;
+				const geojsonFeatureDiff: GeoJSONFeatureDiff = { id: update.uuid };
+
+				const cov = this._coveragecollection.coverages[idx];
+				if (update.newDomain) {
+					if (typeof update.newDomain === 'string') {
+						update.newDomain = await load<D>(update.newDomain);
+					}
+					if (!('__' in update.newDomain)) {
+						update.newDomain = getDomain(update.newDomain);
+					}
+					cov.domain = update.newDomain as InferDomainClass<D>;
+					geojsonFeatureDiff.newGeometry = cov.domain.geometry;
+				}
+				geojsonFeatureDiff.addOrUpdateProperties = [];
+				if (update.addOrUpdate?.parameters) {
+					Object.entries(update.addOrUpdate.parameters).forEach(([k, v]) => {
+						if (!(v instanceof Parameter)) v = new Parameter(v, k);
+						cov.parameters.set(k, v);
+					});
+				}
+				if (update.addOrUpdate?.properties) {
+					geojsonFeatureDiff.addOrUpdateProperties.push(
+						...Object.entries(update.addOrUpdate.properties).map(([key, value]) => ({ key, value }))
+					);
+					cov._properties = { ...cov._properties, ...update.addOrUpdate.properties };
+				}
+				if (update.addOrUpdate?.ranges) {
+					Object.entries(update.addOrUpdate.ranges).forEach(([k, v]) => {
+						if (typeof v === 'string') {
+							return cov._ranges.set(k, v);
+						}
+						if (!(v instanceof Range)) v = new Range(v);
+						cov.ranges.set(k, v);
+					});
+					geojsonFeatureDiff.addOrUpdateProperties.push({
+						key: 'ranges',
+						value: cov.ranges.keys().toArray()
+					});
+				}
+				this._coveragecollection.coverages[idx] = cov;
+			}
+			this.updateData(geojsonDiff);
+			this.options.onData?.(this._coveragecollection);
+		}
+	}
+}
+
+export class RangeLoadError extends Error {
+	constructor(url: string) {
+		super(`URL yielded invalid data:${url}`);
+	}
+}
