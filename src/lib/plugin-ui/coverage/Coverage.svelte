@@ -115,12 +115,12 @@
 
 <Css host={$host()} />
 
-<Card.Root {id} class="w-full max-w-sm">
+<Card.Root {id} class="w-full">
 	<Card.Header>
-		<Card.Title class="flex w-full items-center justify-between gap-3"
-			>{#if title}<p>{title}</p>{/if}
-			<Badge variant="outline">{coverage.domain.domainType}</Badge></Card.Title
-		>
+		<Card.Title class="flex w-full items-center justify-between gap-3">
+			{#if title}<p>{title}</p>{/if}
+			<Badge variant="outline">{coverage.domain.domainType}</Badge>
+		</Card.Title>
 		{#if description}
 			<Card.Description>{description}</Card.Description>
 		{/if}
