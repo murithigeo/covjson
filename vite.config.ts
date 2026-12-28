@@ -3,11 +3,9 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
 import adapter from '@sveltejs/adapter-vercel';
-import { cjsInterop } from 'vite-plugin-cjs-interop';
-import path from 'node:path';
+
 export default defineConfig({
 	plugins: [
-		cjsInterop({ dependencies: ['json-schema-library'] }),
 		tailwindcss(),
 		sveltekit({
 			compilerOptions: {
@@ -20,10 +18,6 @@ export default defineConfig({
 		})
 	],
 
-	ssr: {
-		noExternal: ['codemirror-json-schema'],
-		optimizeDeps: { include: ['codemirror-json-schema'] }
-	},
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
@@ -51,8 +45,5 @@ export default defineConfig({
 				}
 			}
 		]
-	},
-	resolve: {
-		alias: { '@internal/ui': path.resolve('src/vendor/internal-ui/index.ts') }
 	}
 });

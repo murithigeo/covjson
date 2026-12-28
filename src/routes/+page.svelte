@@ -24,13 +24,12 @@
 	import CoverageComponent from '#lib/plugin-ui/coverage/coverage.svelte';
 	import schema from '#lib/site/schemas/1.0.json' with { type: 'json' };
 	import { load } from '#lib/core/index.ts';
-	import CodeMirror from 'svelte-codemirror-editor';
-	import { jsonSchema } from 'codemirror-json-schema';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
 	import type { Component } from 'svelte';
 	import { Textarea } from '#lib/components/ui/textarea/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 	import presets from '#lib/site/data.ts';
+	import JsonEditor from '#lib/site/JsonEditor.svelte';
 	const source = 'sample-data';
 
 	type NonStringData = Exclude<MaplibrePluginOptions['data'], string>;
@@ -214,7 +213,10 @@
 				</ButtonGroup.Root>
 			</ButtonGroup.Root>
 
-			<CodeMirror lineWrapping bind:value={getValue, setValue} extensions={[jsonSchema(schema)]} />
+			<JsonEditor
+				bind:value={getValue, setValue}
+				options={{ minimap: { enabled: false }, automaticLayout: true, language: 'json' }}
+			/>
 		</div>
 	</div>
 </div>
