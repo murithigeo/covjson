@@ -10,7 +10,6 @@
 	import type { MapLayerMouseEvent, MapLayerTouchEvent } from 'maplibre-gl';
 	import { ModeWatcher, toggleMode } from 'mode-watcher';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import Ajv from 'ajv';
 	import {
 		SunIcon,
 		MoonIcon,
@@ -22,7 +21,6 @@
 		CloudCheckIcon
 	} from '@lucide/svelte';
 	import CoverageComponent from '#lib/plugin-ui/coverage/coverage.svelte';
-	import schema from '#lib/site/schemas/1.0.json' with { type: 'json' };
 	import { load } from '#lib/core/index.ts';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
 	import type { Component } from 'svelte';
@@ -30,11 +28,11 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 	import presets from '#lib/site/data.ts';
 	import JsonEditor from '#lib/site/JsonEditor.svelte';
+	import type { CoverageJSON } from 'coveragejson';
 	const source = 'sample-data';
-
-	type NonStringData = Exclude<MaplibrePluginOptions['data'], string>;
-	let data = $state<MaplibrePluginOptions['data']>(preloads['Sample.Grid Multi ZT']);
-	let value = $state<NonStringData>();
+	type CovJSON = Extract<MaplibrePluginOptions['data'], CoverageJSON>;
+	let data = $state<CovJSON | string>(preloads['Sample.Grid Multi ZT']);
+	let value = $state<CovJSON>();
 
 	$effect(() => loadData(data));
 	let coverage = $state<Coverage>();
@@ -50,7 +48,7 @@
 		coverage = cov;
 	};
 
-	function loadData(data: MaplibrePluginOptions['data']): void {
+	function loadData(data: CovJSON | string): void {
 		if (typeof data === 'object') value = data;
 		else load(data).then((d) => (value = d));
 	}
@@ -64,17 +62,6 @@
 		typeof inputType,
 		Component<LucideProps>
 	>;
-	const validator = new Ajv().compile(schema);
-	const getValue = () => JSON.stringify(value ?? {}, null, 2);
-	const setValue = (v: string) => {
-		const val = JSON.parse(v);
-		const valid = validator(val);
-		if (valid) value = val;
-		else {
-			console.log(validator.errors);
-			// Render errors
-		}
-	};
 </script>
 
 <div
@@ -213,10 +200,7 @@
 				</ButtonGroup.Root>
 			</ButtonGroup.Root>
 
-			<JsonEditor
-				bind:value={getValue, setValue}
-				options={{ minimap: { enabled: false }, automaticLayout: true, language: 'json' }}
-			/>
+			<JsonEditor bind:value />
 		</div>
 	</div>
 </div>

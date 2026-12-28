@@ -3,18 +3,23 @@ import jsonMap from 'json-source-map';
 import * as monaco from 'monaco-editor';
 import type { CoverageJSON } from 'coveragejson';
 import { isNull } from '../core';
+import { isMonotonic } from './json/utils';
+
 interface Problem {
 	path: string;
-	url?: { value: string; target: string };
+	url?: string;
 	message: string;
 	severity?: monaco.MarkerSeverity;
+}
+interface Options {
+	path?: string;
+	problems?: Array<Problem>;
 }
 
 const escape = (key: string) => key.replace(/~/g, '~0').replace(/\//g, '~1');
 
 function validateNdArray(doc: NdArray, options: Options = {}): Problem[] {
-	const { path = '' } = options;
-	const problems = Array<Problem>();
+	const { path = '', problems = [] } = options;
 	if (doc.type === 'TiledNdArray') {
 		const { shape, tileSets } = doc;
 		for (let i = 0; i < tileSets.length; i++) {
@@ -28,11 +33,7 @@ function validateNdArray(doc: NdArray, options: Options = {}): Problem[] {
 							'Element must be either null or an integer lower or equal than the corresponding element in "shape"',
 						path: `${path}/tileSets/${i}/tileShape/${idx}`,
 						severity: monaco.MarkerSeverity.Info,
-						url: {
-							value: 'TileShape Shape',
-							target:
-								'https://docs.ogc.org/cs/21-069r2/21-069r2.html#_848e0786-20e2-4b65-a232-ebb02da2d387:~:text=A%20TileSet,tiled'
-						}
+						url: 'https://docs.ogc.org/cs/21-069r2/21-069r2.html#_848e0786-20e2-4b65-a232-ebb02da2d387:~:text=A%20TileSet,tiled'
 					});
 				});
 		}
@@ -42,44 +43,116 @@ function validateNdArray(doc: NdArray, options: Options = {}): Problem[] {
 	//
 	return problems;
 }
-type Parameters = Record<string, Parameter>;
-interface Options {
-	path?: string;
-}
+
 function validateCoverage(
 	doc: Coverage,
-	opts: { parameters?: Parameters } & Options = { path: '' }
+	opts: { parameters?: Record<string, Parameter> } & Options = { path: '' }
 ): Problem[] {
-	const problems: Problem[] = [];
-	const { parameters, path } = opts;
+	const { parameters, path, problems = [] } = opts;
 	const pIds = new Set([...Object.keys(parameters || {}), ...Object.keys(doc.parameters || {})]);
+
+	orphanedRangesAndParameters([...pIds], Object.keys(doc.ranges), {
+		...opts,
+		coverage: true,
+		problems
+	});
+
 	for (const rangeId in doc.ranges) {
 		const prefix = `${path}/ranges/${escape(rangeId)}`;
 		const range = doc.ranges[rangeId];
-		if (typeof range === 'object')
-			problems.push(...validateNdArray(range, { ...opts, path: prefix }));
-		if (!pIds.has(rangeId)) {
-			problems.push({
-				message: `Range '${rangeId}' has no associated parameter object`,
-				path: prefix,
-				severity: monaco.MarkerSeverity.Warning
-			});
-		}
+		if (typeof range === 'object') validateNdArray(range, { ...opts, path: prefix, problems });
 	}
+	validateDomain(doc.domain, { ...opts, problems });
+	return problems;
+}
 
+function orphanedRangesAndParameters(
+	parameterIds: string[],
+	rangeIds: string[],
+	options: Options & { coverage?: boolean }
+) {
+	const { path, problems = [] } = options;
+	parameterIds
+		.filter((d) => !rangeIds.filter((id) => id === d).length)
+		.map((id) => ({
+			message: 'No ranges associated with this parameter',
+			path: `${path}/parameters/${escape(id)}`,
+			severity: monaco.MarkerSeverity.Info
+		}))
+		.forEach((prob) => problems.push(prob));
+	rangeIds
+		.filter((d) => !parameterIds.filter((key) => key === d).length)
+		.forEach((key) => {
+			problems.push({
+				message: 'No parameters associated with this range',
+				path: `${path}/ranges/${escape(key)}`,
+				severity: monaco.MarkerSeverity.Info
+			});
+		});
 	return problems;
 }
 
 function validateCollection(doc: CoverageCollection): Problem[] {
-	const { parameters } = doc;
-	const problems = doc.coverages.flatMap((cov, i) =>
-		validateCoverage(cov, { parameters, path: `/coverages/${i}` })
-	);
-
+	const { parameters = {} } = doc;
+	const problems = Array<Problem>();
+	const rangeIds = Array<string>();
+	const parameterIds = Array<string>();
+	for (let i = 0; i < doc.coverages.length; i++) {
+		const coverage = doc.coverages[i];
+		problems.push(...validateCoverage(coverage, { path: `/coverages/${i}`, parameters }));
+		rangeIds.push(...Object.keys(coverage.ranges));
+		parameterIds.push(...Object.keys(coverage.parameters || {}));
+	}
+	orphanedRangesAndParameters(parameterIds, rangeIds, { problems });
 	return problems;
 }
-function validateDomain(doc: Domain): Problem[] {
-	return [];
+function validateDomain(doc: Domain | string, options: Options = {}): Problem[] {
+	if (typeof doc === 'string') return [];
+	const { path = '', problems = [] } = options || {};
+	function checkMonoticity(axisName: string, ...args: Parameters<typeof isMonotonic>) {
+		if (!isMonotonic(...args)) {
+			problems.push({
+				message: 'List must be monotonic',
+				url: 'https://docs.ogc.org/cs/21-069r2/21-069r2.html#_848e0786-20e2-4b65-a232-ebb02da2d387:~:text=case%2E-,If,decreasing',
+				path: `${path}/domain/axes/${axisName}/values`
+			});
+		}
+		return { checkMonoticity };
+	}
+	switch (doc.domainType) {
+		case 'Grid':
+			checkMonoticity('x', doc.axes.x)
+				.checkMonoticity('y', doc.axes.y)
+				.checkMonoticity('z', doc.axes.z)
+				.checkMonoticity('t', doc.axes.t?.values);
+
+			break;
+		case 'Trajectory':
+			checkMonoticity(
+				'composite',
+				doc.axes.composite.values.map(([t]) => t)
+			);
+			break;
+		case 'Point':
+		case 'PointSeries':
+		case 'MultiPoint':
+		case 'MultiPointSeries':
+		case 'Polygon':
+		case 'PolygonSeries':
+		case 'MultiPolygon':
+		case 'MultiPolygonSeries':
+			checkMonoticity('t', doc.axes.t);
+			break;
+		case 'VerticalProfile':
+			checkMonoticity('z', doc.axes.t);
+			break;
+		case 'Section':
+			checkMonoticity('z', doc.axes.z).checkMonoticity(
+				'composite',
+				doc.axes.composite.values.map(([t]) => t)
+			);
+	}
+	return problems;
 }
 const validators = {
 	Coverage: validateCoverage,
@@ -90,7 +163,7 @@ const validators = {
 } as const;
 function check(node: CoverageJSON) {
 	const problems = validators[node.type](node as never);
-	console.log(problems);
+	// console.log(problems);
 	return problems;
 }
 
@@ -118,7 +191,7 @@ export function customValidator(editor: monaco.editor.IStandaloneCodeEditor) {
 					startColumn,
 					endLineNumber,
 					endColumn,
-					code: url ? { ...url, target: monaco.Uri.parse(url.target) } : undefined
+					code: url ? { value: 'Doc', target: monaco.Uri.parse(url) } : undefined
 				};
 			}
 		);
