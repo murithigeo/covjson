@@ -41,7 +41,7 @@ export class Grid extends BaseDomain<GridDomain> {
 		};
 	}
 	resolveAxisIndex(axis: 'x' | 'y' | 'z' | 't', i: number) {
-		return this.format(axis, this.axes[axis]?.values.at(i));
+		return this.axes[axis]?.values.at(i);
 	}
 
 	_reproject(referencing: Referencing): this {
@@ -174,7 +174,7 @@ export class Grid extends BaseDomain<GridDomain> {
 	}
 
 	_applySubset(indices: Map<string, Set<number>>): this | undefined {
-		const { x, y } = Object.fromEntries(indices);
+		const { x, y } = Object.fromEntries(indices.entries());
 		if (!x.size || !y.size) return undefined;
 
 		this.axes.x = denormalizeNumAxis(this.axes.x);

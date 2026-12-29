@@ -2,9 +2,9 @@ import type {
 	TileSet,
 	ValuesNdArray,
 	TiledNdArray,
-	NumberNdArray,
+	NdArray,
 	StringNdArray,
-	NdArray
+	NumberNdArray
 } from 'coveragejson';
 import ndarray, { type NdArray as NdArr } from 'ndarray';
 import { parseTemplate } from 'url-template';
@@ -12,10 +12,11 @@ import { load } from './load.ts';
 import { assign } from 'ndarray-ops';
 import { cartesianProduct } from './utils.ts';
 import { TilesetNotFound } from './error.ts';
-import { isUndefined } from './domain/utils.ts';
 import type { DataValue, QueryOptions, RangeIndices, RangeOptions } from './types.ts';
+import { isNull } from './domain';
+import Template from './template';
 
-export class Range<T extends DataValue = DataValue, Nd extends NdArray = NdArray> {
+export class Range<T extends DataValue = DataValue> extends Template<NdArray> {
 	dataType: 'string' | 'float' | 'integer';
 	type: 'NdArray' | 'TiledNdArray';
 	shape: number[];
@@ -25,32 +26,89 @@ export class Range<T extends DataValue = DataValue, Nd extends NdArray = NdArray
 
 	options: RangeOptions;
 	tileSets?: TiledNdArray['tileSets'];
-	constructor(ndarr: Nd, options: RangeOptions = {}) {
-		this.dataType = ndarr.dataType;
-		this.axisNames = ndarr.axisNames || [];
-		this.type = ndarr.type;
+	constructor(ndarr: NdArray | ReturnType<Range['toJSON']>, options: RangeOptions = {}) {
+		const { type, dataType, axisNames, ...props } = ndarr;
+		super(props);
+		this.type = type;
+		this._properties = props;
+		this.dataType = dataType;
+		this.axisNames = axisNames || [];
 		this.shape = this._shape(ndarr);
+		if ('options' in props && typeof props.options === 'object' && props.options) {
+			options = props.options;
+		}
 		this.options = options;
 
-		this.totalSize = this._totalSize(this.shape);
+		this.totalSize =
+			'totalSize' in props && typeof props.totalSize === 'number'
+				? props.totalSize
+				: this._totalSize(this.shape);
 		//@ts-expect-error (don't prefill because of redundant checks on get)
-		this._ndarr = ndarray(new Array(this.totalSize), ndarr.shape);
+		this._ndarr = ndarray(new Array(this.totalSize).fill(Infinity), ndarr.shape);
+		if ('tileSets' in props) this.tileSets = props.tileSets;
+		if ('values' in props) {
+			this._appendRange(this.shape, Array(this.shape.length).fill(0), {
+				...props,
+				type: 'NdArray',
+				dataType,
+				shape: this.shape,
+				values: props.values,
+				axisNames: this.axisNames
+			} as ValuesNdArray<T>);
+		}
+	}
 
-		if (ndarr.type === 'TiledNdArray') this.tileSets = ndarr.tileSets;
-		else this._appendRange(this.shape, Array(this.shape.length).fill(0), ndarr);
+	toJSON(ssr = true) {
+		const ssrProps = {
+			totalSize: this.totalSize,
+			values: [...this._ndarr.data],
+			options: this.options
+		};
+		const data = {
+			...this._properties,
+			type: this.type,
+			tileSets: this.tileSets,
+			dataType: this.dataType,
+			shape: this.shape,
+			axisNames: this.axisNames
+		};
+		if (ssr) return { ...data, ssrProps };
+		if (this.type === 'NdArray') {
+			return {
+				type: this.type,
+				dataType: this.dataType,
+				values: this.values,
+				axisNames: this.axisNames,
+				shape: this.shape
+			} as NumberNdArray | StringNdArray;
+		}
+		return {
+			...this._properties,
+			type: 'TiledNdArray',
+			dataType: this.dataType,
+			axisNames: this.axisNames,
+			shape: this.shape,
+			tileSets: this.tileSets!
+		} as TiledNdArray;
 	}
 
 	get values(): [T | null, ...(T | null)[]] {
-		return this._ndarr.data;
+		//@ts-expect-error mismatch
+		return this._ndarr.data.map((v) => {
+			if (typeof v === 'string') return v;
+			if (Number.isFinite(v)) return v;
+			return null;
+		});
 	}
 	_totalSize(shape: number[]): number {
 		if (!shape.length) return 1;
 		return shape.reduce((l, r) => l * r);
 	}
-	_shape(ndarr: Nd): number[] {
+	_shape(ndarr: NdArray | TiledNdArray | ReturnType<Range['toJSON']>): number[] {
 		if (ndarr.type === 'TiledNdArray') return ndarr.shape;
 		if (ndarr.shape) return ndarr.shape;
-		return [ndarr.values.length];
+		if ('values' in ndarr) return [ndarr.values.length];
+		return [0];
 	}
 	/**
 	 *
@@ -85,7 +143,7 @@ export class Range<T extends DataValue = DataValue, Nd extends NdArray = NdArray
 	_appendRange(
 		tileShape: TileSet['tileShape'],
 		tile: number[],
-		range: ValuesNdArray<T> | StringNdArray | NumberNdArray
+		range: ValuesNdArray<T> | Exclude<NdArray, TiledNdArray>
 	) {
 		const offsets = tile.map((v, i) => v * this._fillNulls(tileShape)[i]);
 		assign(
@@ -129,7 +187,7 @@ export class Range<T extends DataValue = DataValue, Nd extends NdArray = NdArray
 			: [this._getBestTile(bestMatch, indices)];
 		const template = parseTemplate(bestMatch.urlTemplate);
 		const urls = tiles
-			.map((tile) => Object.fromEntries(this._nameNormalizedIndices(tile)))
+			.map((tile) => Object.fromEntries(this._nameNormalizedIndices(tile).entries()))
 			.map((d) => template.expand(d));
 		const ranges = await Promise.all(urls.map((url) => load<ValuesNdArray<T>>(url, abortSignal)));
 		ranges.forEach((range, i) => this._appendRange(bestMatch.tileShape, tiles[i], range));
@@ -149,34 +207,28 @@ export class Range<T extends DataValue = DataValue, Nd extends NdArray = NdArray
 	): Promise<T | null> {
 		if (!Array.isArray(indices)) indices = this._normalizeNamedIndices(indices);
 		let value = this._ndarr.get(...indices);
-		if (isUndefined(value) && this.type === 'TiledNdArray') {
+
+		if (!Number.isFinite(value) && this.type === 'TiledNdArray') {
 			await this._loadTileSet(indices, opts?.signal);
 			opts?.cb?.(this);
 			value = this._ndarr.get(...indices);
 		}
 		return value;
 	}
-
-	toJSON(resolve = false): Nd {
-		if (this.type === 'NdArray' || resolve) {
-			//@ts-expect-error conflict
-			return {
-				type: 'NdArray',
-				dataType: this.dataType,
-				axisNames: this.axisNames,
-				shape: this.shape,
-				values: this.values
-			} as ValuesNdArray<T>;
+	async loadEverything(): Promise<void> {
+		const tileset = this.tileSets?.find((ts) => ts.tileShape.every((v) => isNull(v)));
+		const ts = (tileset: TileSet) => ({
+			tileShape: tileset.tileShape,
+			tile: Array(tileset.tileShape.length).fill(0)
+		});
+		if (tileset) {
+			const v_1 = await load<StringNdArray | NumberNdArray>(tileset.urlTemplate);
+			const { tileShape, tile } = ts(tileset!);
+			this._appendRange(tileShape, tile, v_1);
 		}
-		//@ts-expect-error conflict
-
-		return {
-			type: 'TiledNdArray',
-			dataType: this.dataType,
-			axisNames: this.axisNames,
-			shape: this.shape,
-			tileSets: this.tileSets
-		} as TiledNdArray;
+		const indices = this.shape.map((d) => [...Array(d).keys()]);
+		const prod = cartesianProduct(...indices);
+		await Promise.all(prod.map((idx) => this.get(idx)));
 	}
 }
 

@@ -8,28 +8,26 @@ import type {
 	PolygonSeries,
 	VerticalProfile,
 	Trajectory,
-	Section,
-	LinearRing
+	Section
 } from 'coveragejson';
 import { Base } from '../base.ts';
 import { Referencing } from '../referencing.ts';
 import { axisOptionsToList, bboxToPolygon, indexOfNearest } from '../utils.ts';
-import type { Indices, Reference } from '../types';
+import type { AxisResult, FormattedAxisResult, Indices, Reference } from '../types';
 import type { BBox } from 'geojson';
-import { isUndefined } from './utils';
 
 export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	type: D['type'];
 	domainType: D['domainType'];
 	axes: D['axes'];
-	referencing: Referencing | undefined;
+	referencing?: Referencing;
 	constructor(domain: D) {
 		const { type, domainType, axes, referencing, ...props } = domain;
 		super(props);
 		this.type = type;
 		this.domainType = domainType;
 		this.axes = axes;
-		this.referencing = new Referencing(referencing);
+		if (referencing) this.referencing = new Referencing(referencing);
 	}
 
 	/**
@@ -48,21 +46,19 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 	/**
 	 * Note that this is a clone of the class's core deets
 	 */
-	toJSON(normalize = true): D {
-		const copy = this._normalize();
-		if (!normalize) copy.axes = { ...this.axes };
-		return JSON.parse(JSON.stringify({ ...this._properties, ...copy }));
-	}
-
-	_normalize(): D {
+	toJSON(): D {
 		return {
-			type: 'Domain',
+			...this._properties,
+			type: this.type,
 			domainType: this.domainType,
 			axes: { ...this._axesNormalize() },
 			referencing: this.referencing?.toJSON()
 		} as D;
 	}
-	abstract _axesNormalize(): D['axes'];
+
+	_axesNormalize(): D['axes'] {
+		return this.axes;
+	}
 
 	/**
 	 * Get the geojson representation of the domain's "horizontal" values
@@ -104,23 +100,27 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 		return _constraints;
 	}
 	abstract _applySubset(constraints: Map<string, Set<number>>): this | undefined;
-	abstract resolveAxisIndex(axis: keyof D['axes'], i: number): unknown;
-	format(
-		an: string,
-		val: string | Record<string, string | number> | number | undefined | LinearRing
-	) {
-		if (isUndefined(val)) return val;
+
+	resolveAxisIdx(axis: string, index: number, format: boolean, referencing = this.referencing) {
+		const value = this.resolveAxisIndex(axis as keyof D['axes'], index);
+		if (!format) return value;
+		return this.format(axis as string, value, referencing);
+	}
+	abstract resolveAxisIndex(axis: keyof D['axes'], i: number): AxisResult;
+	format(an: string, val: AxisResult, referencing = this.referencing): FormattedAxisResult {
 		if (Array.isArray(val)) return val;
 		if (typeof val !== 'object') {
-			return this.referencing?.csAxes.get(an)?.unit.format(val) ?? val?.toString();
+			if (typeof val === 'number') {
+				val = referencing?.csAxes.get(an)?.unit.format(val) ?? val?.toString();
+			}
+			return val;
 		}
 
 		const row = Object.entries(val).map(([k, v]) => {
-			let newV = v;
-			if (typeof newV === 'number') {
-				newV = this.referencing?.csAxes.get(k)?.unit.format(newV) ?? newV.toString();
+			if (typeof v === 'number') {
+				v = this.referencing?.csAxes.get(k)?.unit.format(v) ?? v.toString();
 			}
-			return [k, newV] as const;
+			return [k, v] as const;
 		});
 		return Object.fromEntries(row);
 	}

@@ -5,18 +5,33 @@ const conf: DefineConfigOptions = {
 };
 export default [
 	...defineConfig({
-		entry: './src/lib/plugin-ui/Coverage.svelte',
-		ssrEntryFileName: 'Coverage-ssr',
+		entry: './src/lib/plugin-ui/coverage/coverage.svelte',
+		ssrEntryFileName: 'coverage',
 		...conf
 	}),
 	...defineConfig({
-		entry: './src/lib/plugin-ui/Parameter.svelte',
-		ssrEntryFileName: 'Parameter-ssr',
+		entry: './src/lib/plugin-ui/parameter/parameter.svelte',
+		ssrEntryFileName: 'parameter',
 		...conf
 	}),
 	...defineConfig({
-		entry: './src/lib/plugin-ui/ParameterGroup.svelte',
-		ssrEntryFileName: 'ParameterGroup-ssr',
+		entry: './src/lib/plugin-ui/parameter-group.svelte',
+		ssrEntryFileName: 'parameter-group',
+		...conf
+	}),
+	...defineConfig({
+		entry: './src/lib/plugin-ui/range.svelte',
+		ssrEntryFileName: 'range',
+		...conf
+	}),
+	...defineConfig({
+		entry: './src/lib/plugin-ui/i18n.svelte',
+		ssrEntryFileName: 'i18n',
+		...conf
+	}),
+	...defineConfig({
+		entry: './src/lib/plugin-ui/collection/coverage-collection.svelte',
+		ssrEntryFileName: 'coverage-collection',
 		...conf
 	}),
 	...defineConfig({

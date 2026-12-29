@@ -1,142 +1,132 @@
 <script lang="ts">
-	import { Coverage } from '#lib/core/index.js';
-	import * as Sheet from '#lib/components/ui/sheet/index.js';
-	import * as Tabs from '#lib/components/ui/tabs/index.js';
-	import DataInput from '../site/preview/input.svelte';
-	import { buttonVariants } from '#lib/components/ui/button/index.js';
-	import { JsonView } from '@zerodevx/svelte-json-view';
-	import Maplibre from '../site/preview/maplibre.svelte';
-	import CovJsonSource from '../site/maplibre/source.svelte';
-	import { SymbolLayer, LineLayer, FillLayer, type LayerClickInfo } from 'svelte-maplibre';
-	import type { MaplibrePlugin, MaplibrePluginOptions } from '#lib/plugin-maplibre/index.js';
-	import type { Colors } from '#lib/plugin-ui/types.d.js';
-	import CoverageComponent from '#lib/plugin-ui/Coverage.svelte';
-	import preloads from '../site/preview/data';
-	import { getRandomColor } from '#lib/plugin-ui/coverage/ctx.svelte.ts';
+	import { Coverage } from '#lib/core/index.ts';
+	import Maplibre from '#lib/site/maplibre/instance.svelte';
+	import Source from '#lib/site/maplibre/source.svelte';
+	import type { MaplibrePlugin } from '#lib/plugin-maplibre/index.ts';
+	import {
+		FillLayer,
+		LineLayer,
+		SymbolLayer,
+		Control,
+		type Map as MaplibreMap
+	} from 'svelte-maplibre';
+	import { ModeWatcher, toggleMode } from 'mode-watcher';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { SunIcon, MoonIcon, CircleChevronsDown } from '@lucide/svelte';
+	import CoverageComponent from '#lib/plugin-ui/coverage/coverage.svelte';
+	import type { CoverageJSON, NdArray } from 'coveragejson';
+	import Editor from '#lib/site/json/Editor.svelte';
+	const source = 'sample-data';
 
-	let data = $state<MaplibrePluginOptions['data']>(preloads['Sample.Grid Multi ZT']);
-	let coverages = $state<Array<Coverage>>([]);
+	let data = $state<Exclude<CoverageJSON, NdArray>>();
+	const layers = [
+		'polygon-based-coverages',
+		'line-based-coverages',
+		'point-based-coverages'
+	] as const;
+	let coverage = $state<Coverage>();
 
-	let colors = $state<Colors>({});
-	const handleLayerEvent = (e: LayerClickInfo, source: MaplibrePlugin) => {
-		const covs = source.getCoveragesFromFeatureList(e.features, e.event.lngLat);
-		updateCoverages(covs);
-		return {
-			...e,
-			coverages: covs
-		};
+	const handleClick = (map: MaplibreMap) => {
+		map.on('click', (e) => {
+			coverage = undefined;
+			const plugin = map.getSource?.<MaplibrePlugin>(source);
+			const features = e.target.queryRenderedFeatures(e.point, { layers: [...layers] });
+			if (!plugin || !features.length) return;
+			const collection = plugin.getCoveragesFromFeatureList(features, e.lngLat);
+			const cov = collection.coverages.at(0);
+			if (!cov) return;
+			cov.referencing = cov.referencing ?? collection.referencing;
+			cov.parameters = new Map([...cov.parameters, ...collection.parameters]);
+			coverage = cov;
+		});
 	};
-
-	function updateCoverages(covs: Coverage[], replaceAll?: boolean) {
-		if (replaceAll) coverages = covs;
-		else
-			for (const cov of covs) {
-				let idx = coverages.findIndex((c) => cov.uuid === c.uuid);
-				if (idx >= 0) {
-					coverages[idx].indices = cov.indices;
-				} else coverages.push(cov);
-			}
-
-		for (const k of covs.flatMap((c) => [...c.ranges.keys(), ...c._ranges.keys()])) {
-			if (colors[k]) continue;
-			colors[k] = { default: getRandomColor() };
-		}
-	}
 </script>
 
-<div class="h-screen w-full space-x-2 md:grid md:grid-cols-2">
-	<div class="h-75 md:h-full">
-		<Maplibre>
-			{@const source = 'sample-data'}
-			<CovJsonSource
-				bind:data
-				onData={(data) => {
-					updateCoverages(data.coverages, true);
-				}}
-				id="sample-data"
-				buffer={10}
-			>
-				{#snippet children({ source: plugin })}
-					<FillLayer
-						{source}
-						filter={[
-							'in',
-							['get', 'domainType'],
-							[
-								'literal',
-								['Grid', 'MultiPolygon', 'MultiPolygonSeries', 'PolygonSeries', 'Polygon']
-							]
-						]}
-						paint={{ 'fill-color': 'grey', 'fill-opacity': 0.5 }}
-						onclick={(e) => handleLayerEvent(e, plugin)}
-					></FillLayer>
-					<!-- Draw lines between Grid cells and Trajectory-based nodes -->
-					<LineLayer
-						{source}
-						filter={['in', ['get', 'domainType'], ['literal', ['Grid', 'Section', 'Trajectory']]]}
-						paint={{ 'line-color': 'black', 'line-width': 0.4 }}
-					></LineLayer>
-					<SymbolLayer
-						id="point-based-coverages"
-						// Pass explicit source coz Custom Source
-						{source}
-						layout={{ 'icon-image': 'bulldozer' }}
-						filter={[
-							'in',
-							['get', 'domainType'],
-							[
-								'literal',
-								[
-									'Point',
-									'PointSeries',
-									'VerticalProfile',
-									'Section',
-									'Trajectory',
-									'MultiPoint',
-									'MultiPointSeries'
-								]
-							]
-						]}
-						onclick={(e) => handleLayerEvent(e, plugin)}
-					></SymbolLayer>
-				{/snippet}
-			</CovJsonSource>
-		</Maplibre>
-	</div>
+<div
+	class="mx-auto flex h-screen w-full flex-col content-center items-center gap-2 p-3 [&_a]:font-medium [&_a]:underline"
+>
+	<div class="flex flex-row">
+		<ModeWatcher />
+		<Button onclick={toggleMode} variant="outline" size="icon">
+			<SunIcon
+				class="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all! dark:scale-0 dark:-rotate-90"
+			/>
+			<MoonIcon
+				class="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all! dark:scale-100 dark:rotate-0"
+			/>
+			<span class="sr-only">Toggle theme</span>
+		</Button>
 
-	<div class="space-y-2 overflow-y-auto">
-		<Sheet.Root>
-			<Sheet.Trigger class={buttonVariants({ variant: 'outline' })}>Load Data</Sheet.Trigger>
-			<Sheet.Content class="gap-2"
-				><Sheet.Header
-					><Sheet.Title>Load CoverageJSON</Sheet.Title>
-					<Sheet.Description>Ranges are not supported</Sheet.Description></Sheet.Header
-				>
-				<div class="h-screen gap-2 overflow-auto">
-					<Tabs.Root value="url" class="px-4" orientation="horizontal">
-						<Tabs.List>
-							<Tabs.Trigger value="file">File</Tabs.Trigger>
-							<Tabs.Trigger value="json">JSON</Tabs.Trigger>
-							<Tabs.Trigger value="url">URL</Tabs.Trigger>
-						</Tabs.List>
-						<Tabs.Content value="file">
-							<DataInput bind:data type="file" />
-						</Tabs.Content>
-						<Tabs.Content value="json">
-							<DataInput bind:data type="text" />
-						</Tabs.Content>
-						<Tabs.Content value="url">
-							<DataInput bind:data type="url" />
-						</Tabs.Content>
-					</Tabs.Root>
-					<div class="px-4">
-						<JsonView json={data} />
-					</div>
-				</div>
-			</Sheet.Content>
-		</Sheet.Root>
-		{#each coverages as coverage (coverage.uuid)}
-			<CoverageComponent {coverage} {colors}></CoverageComponent>
-		{/each}
+		<Button href="#docs" variant="outline">Docs <CircleChevronsDown /></Button>
+	</div>
+	<div class="grid w-full grid-cols-1 md:grid-cols-3 gap-2" id="playground">
+		<div class="h-75 w-full md:col-span-2 md:h-screen">
+			<Maplibre>
+				{#snippet children({ map })}
+					{handleClick(map)}
+					<Control position="top-left" class="h-screen w-sm max-w-sm md:h-full overflow-y-auto">
+						{#if coverage}
+							{#key coverage.uuid.concat(coverage.indices.values().toArray().join(':'))}
+								<CoverageComponent data={coverage} id="popup-coverage" />
+							{/key}
+						{:else}
+							<p>Click on a coverage to visualize data</p>
+						{/if}
+					</Control>
+					<Source {data} id={source} buffer={10}>
+						<FillLayer
+							id={layers[0]}
+							{source}
+							filter={[
+								'in',
+								['get', 'domainType'],
+								[
+									'literal',
+									['Grid', 'MultiPolygon', 'MultiPolygonSeries', 'PolygonSeries', 'Polygon']
+								]
+							]}
+							paint={{ 'fill-color': 'grey', 'fill-opacity': 0.5 }}
+							hoverCursor="pointer"
+						/>
+						<LineLayer
+							{source}
+							id={layers[1]}
+							filter={['in', ['get', 'domainType'], ['literal', ['Grid', 'Section', 'Trajectory']]]}
+							paint={{ 'line-color': 'black', 'line-width': 0.4 }}
+							hoverCursor="pointer"
+						/>
+						<SymbolLayer
+							id={layers[2]}
+							{source}
+							layout={{ 'icon-image': 'dot' }}
+							hoverCursor="pointer"
+							filter={[
+								'in',
+								['get', 'domainType'],
+								[
+									'literal',
+									[
+										'Point',
+										'PointSeries',
+										'VerticalProfile',
+										'Section',
+										'Trajectory',
+										'MultiPoint',
+										'MultiPointSeries'
+									]
+								]
+							]}
+						/>
+					</Source>
+				{/snippet}
+			</Maplibre>
+		</div>
+		<Editor bind:data />
 	</div>
 </div>
+
+<style>
+	:global(#popup-coverage) {
+		font-family: var(--ui-font);
+	}
+</style>

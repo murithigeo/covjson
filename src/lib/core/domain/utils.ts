@@ -135,12 +135,9 @@ export function tIndicesOfNearest(a: Array<string | number>, t: string | number)
 	return indicesOfNearest(a as number[], t);
 }
 
-export function isUndefined(val: unknown): val is undefined {
-	return typeof val === 'undefined';
-}
-export function isNull(val: unknown | null): val is null {
-	return val === null;
-}
+export const isUndefined = (val: unknown) => val === undefined;
+
+export const isNull = (val: unknown) => val === null;
 
 export class CustomDate extends Date {
 	/**

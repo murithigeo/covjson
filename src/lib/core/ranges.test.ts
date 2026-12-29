@@ -63,4 +63,5 @@ describe('TiledNdArray', () => {
 			expect(ndarr._intersects([1, 4, 9]).length).toBe(1);
 		});
 	});
+	describe('.toJSON', () => {});
 });

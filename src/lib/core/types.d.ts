@@ -1,30 +1,6 @@
-import type { DomainTypes, Position, NdArray, Domain, I18N, Unit } from 'coveragejson';
+import type { DomainTypes, Position, NdArray, Domain, I18N, Unit, LinearRing } from 'coveragejson';
 import { Range } from './ranges';
 import type { BBox } from 'geojson';
-import type { getLdContext } from './utils';
-
-export interface Template {
-	/**
-	 * Use this method to serialize the object, preferrably with other properties you want to init
-	 */
-	toJSON(): unknown;
-	/**
-	 * Serializes to a plain string
-	 */
-	toString(): string;
-	/**
-	 * The context
-	 */
-	'@context': ReturnType<typeof getLdContext>;
-	/**
-	 * CoverageJSON documents typically include consumer specific properties so dont discard
-	 */
-	_properties: Record<string, unknown>;
-	/**
-	 * Instead of checking for arbitary props to ascertain that prop is a class, use this
-	 */
-	__: boolean;
-}
 
 /**
  * Extra arguments for the Coverage
@@ -54,7 +30,7 @@ export interface CoverageProperties<DT extends DomainTypes> {
 	[x: string]: unknown;
 	uuid: string;
 	domainType: DT;
-	parameters: string[];
+	ranges: string[];
 	id?: string;
 }
 
@@ -112,7 +88,7 @@ export type Reference = Position | string | number;
  * Since OGC EDR primarily supports CoverageJSON, support these properties
  * Extensions for parameters as specified by https://schemas.opengis.net/ogcapi/edr/1.1/openapi/schemas/collections/parameterNames.yaml
  */
-export interface EdrParameterProperties {
+export type EdrParameterProperties = {
 	/**
 	 * Parameter measurement approach
 	 * Approach to calculating the data values
@@ -167,7 +143,7 @@ export interface EdrParameterProperties {
 			name?: string;
 		};
 	};
-}
+};
 
 export type SubsetByIndexOptions<D extends Domain> = {
 	[x in keyof D['axes']]: GraduatedIndices | boolean | number[];
@@ -193,3 +169,23 @@ export interface CoordinateSystemAxis {
 	direction?: string;
 	unit: Unit;
 }
+
+/**
+ * Current approach to fetching data means using axis indices as placeholders and fetching actual value on demand
+ * As such, we need to know what actual values we expect
+ */
+export type AxisResult = Record<string, string | number> | number | string | undefined | LinearRing;
+
+/**
+ * Axis result as formatted using the appropriate {@link CoordinateSystemAxis} object
+ */
+export type FormattedAxisResult = Exclude<AxisResult, Record<string, number> | number>;
+
+/**
+ * The actual resolver function
+ */
+export type AxisResolver<D extends Domain = Domain> = (
+	axisName: keyof D['axes'] | string,
+	index: number,
+	format: boolean
+) => AxisResult | FormattedAxisResult;

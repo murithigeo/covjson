@@ -23,7 +23,7 @@ abstract class Base<D extends PointD | PSeriesD | VertProfDomain> extends BaseDo
 			case 'z':
 				value = this.axes[axis] && denormalizeNumAxis(this.axes[axis]).values.at(i);
 		}
-		return this.format(axis, value);
+		return value;
 	}
 	_reproject(referencing: Referencing): this {
 		[this.axes.x.values[0], this.axes.y.values[0]] = referencing.crs([
@@ -94,10 +94,6 @@ abstract class Base<D extends PointD | PSeriesD | VertProfDomain> extends BaseDo
 }
 
 export class Point extends Base<PointD> {
-	_axesNormalize() {
-		return this.axes;
-	}
-
 	get geometry(): PointGeometry {
 		return {
 			type: 'Point',
@@ -107,9 +103,6 @@ export class Point extends Base<PointD> {
 }
 
 export class PointSeries extends Base<PSeriesD> {
-	_axesNormalize() {
-		return this.axes;
-	}
 	get geometry(): PointGeometry {
 		return {
 			type: 'Point',

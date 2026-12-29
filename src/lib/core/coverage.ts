@@ -31,6 +31,16 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	uuid: string;
 	indices: Map<string, number>;
 	options: CoverageOptions;
+	/**
+	 * Remote NdArrays.
+	 * Resolve during data fetch to avoid cb hell
+	 */
+	_ranges: Map<string, string>;
+	/**
+	 * Range IDs and their flat keys
+	 */
+	rangeIds: Map<string, string>;
+
 	constructor(
 		coverage: CRG<D | InferDomainClass<D>> | ReturnType<Coverage['toJSON']>,
 		options: CoverageOptions = {}
@@ -54,33 +64,29 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 
 		this.ranges = new Map();
 		this._ranges = new Map();
-		this.rangeIds = [];
+		this.rangeIds = new Map();
+		if ('rangeIds' in properties)
+			Object.entries(properties.rangeIds).forEach(([k, v]) => this.rangeIds.set(k, v));
 		for (let id in ranges) {
 			const value = ranges[id];
 			id = id.toUpperCase();
 			if (typeof value === 'string') this._ranges.set(id, value);
 			else this.ranges.set(id, new Range(value, options.ranges));
-			this.rangeIds.push(id);
+			if (this.rangeIds.has(id)) continue;
+			this.rangeIds.set(id, getFlatKey(id));
 		}
 		this.parameters = new Map();
 		for (const id in parameters)
 			this.parameters.set(id.toUpperCase(), new Parameter(parameters[id], id.toUpperCase()));
 
 		this.parameterGroups = parameterGroups.map((e) => new ParameterGroup(e));
-		this.uuid = nanoid();
+		this.uuid = 'uuid' in properties ? properties.uuid : nanoid();
 		this.indices = new Map(this.axesSize.keys().map((k) => [k, 0]));
-		if ('indices' in properties) this.indices = new Map([...this.indices, ...properties.indices]);
+		if ('indices' in properties) {
+			this.indices = new Map([...this.indices, ...Object.entries(properties.indices)]);
+		}
 		this.options = 'options' in properties ? properties.options : options;
 	}
-	/**
-	 * Remote NdArrays.
-	 * Resolve during data fetch to avoid cb hell
-	 */
-	_ranges: Map<string, string>;
-	/**
-	 * All keys in ranges & _ranges
-	 */
-	rangeIds: string[];
 
 	get t() {
 		return this.domain.t;
@@ -120,17 +126,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		return Coverage.resolve<T>(coverage).then((cov) => new Coverage(cov, options));
 	}
 
-	_normalize(): CRG<D> {
-		return this;
-	}
-
-	resolveAxisIndex(axisName: string, index: number) {
-		return this.domain.resolveAxisIndex(axisName as never, index);
-	}
-	get feature(): Feature<
-		InferDomainClass<D>['geometry'],
-		CoverageProperties<InferDomainClass<D>['domainType']>
-	> {
+	get feature(): Feature<InferDomainClass<D>['geometry'], CoverageProperties<D['domainType']>> {
 		return {
 			type: 'Feature',
 			geometry: this.domain.geometry,
@@ -139,7 +135,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 				id: this.id,
 				uuid: this.uuid,
 				domainType: this.domainType, // Allow filtering for maplibregl
-				parameters: [...this.ranges.keys()]
+				ranges: Object.keys(this.rangeIds)
 			}
 		};
 	}
@@ -148,7 +144,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 	 * Return a dictionary of axes which intersect with POI, elevation or time
 	 */
 	queryIndices(ref: Reference) {
-		const indices: Map<string, number> = this.domain.queryIndices(ref);
+		const indices = new Map<string, number>(this.domain.queryIndices(ref));
 		for (const [axisName, index] of indices) {
 			const size = this.axesSize.get(axisName);
 			if (!size) indices.delete(axisName);
@@ -165,30 +161,25 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		return this;
 	}
 
-	toJSON(normalize = true) {
-		let ranges: Ranges = this.ranges
-			.entries()
-			.reduce((l: Ranges, [k, v]) => ({ ...l, [k]: typeof v === 'string' ? v : v.toJSON() }), {});
-		ranges = { ...ranges, ...Object.fromEntries(this._ranges) };
-		return {
+	toJSON(ssr = true) {
+		const ranges: Ranges = Object.fromEntries(this._ranges.entries());
+		this.ranges.forEach((range, key) => (ranges[key] = range.toJSON(ssr) as NdArray));
+		const cov: CRG<D> = {
 			...this._properties,
-			type: this.type,
-			domain: this.domain.toJSON(normalize),
+			type: 'Coverage',
+			domain: this.domain.toJSON() as D,
 			ranges,
-			domainType: this.domain.domainType,
-			parameters: this.parameters
-				.entries()
-				.reduce(
-					(l: Record<string, CoverageJSON.Parameter>, r) => ({ ...l, [r[0]]: r[1].toJSON() }),
-					{}
-				),
-			parameterGroups: this.parameterGroups.length
-				? this.parameterGroups.map((v) => v.toJSON())
-				: undefined,
-			indices: [...this.indices.entries()],
+			parameters: Object.fromEntries(this.parameters.entries().map(([k, p]) => [k, p.toJSON(ssr)])),
+			parameterGroups: this.parameterGroups.map((g) => g.toJSON()),
+			id: this.id
+		};
+		if (!ssr) return cov;
+		return {
+			...cov,
+			indices: Object.fromEntries(this.indices.entries()),
 			uuid: this.uuid,
 			options: this.options,
-			id: this.id
+			rangeIds: Object.fromEntries(this.rangeIds.entries())
 		};
 	}
 	_reproject(referencing: Referencing): this {
@@ -202,14 +193,14 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 		return this.domain.referencing;
 	}
 
-	set referencing(referencing: Referencing) {
+	set referencing(referencing: Referencing | undefined) {
 		this.domain.referencing = referencing;
 	}
 	async getData(ref: Reference | Map<string, number>, options?: GetDataOptions): Promise<DataRow> {
 		options = options || {};
 		if (isUndefined(ref)) ref = this.indices;
 		if (!(ref instanceof Map)) ref = this.queryIndices(ref);
-		options.ranges = options.ranges || this.rangeIds;
+		options.ranges = options.ranges || Object.keys(this.rangeIds);
 
 		const values = options.ranges
 			.map((id) => id.toUpperCase())
@@ -224,7 +215,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 					this._ranges.delete(id);
 				}
 				return [
-					getFlatKey(id),
+					this.rangeIds.get(id)!,
 					await (range as Range).get(ref, {
 						signal: options.signal,
 						cb: (range) => options?.cb?.(id, range)
@@ -245,7 +236,7 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 			.entries()
 			.toArray()
 			.filter(([, size]) => size > 0)
-			.sort(([, a], [, b]) => b - a);
+			.sort(([, a], [, b]) => a - b);
 		return new Map(sorted);
 	}
 
@@ -300,14 +291,17 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 			mapping.set(axisName, new Map([...indices].map((v, i) => [v, i])));
 		}
 		for (const [id, range] of this.ranges) {
-			const ndarr = new Range({
-				type: 'NdArray',
-				shape: entries.map(([, v]) => v.size),
-				axisNames: entries.map(([an]) => an),
-				dataType: range.dataType,
+			const ndarr = new Range(
 				// @ts-expect-error doing the setting manually
-				values: []
-			});
+				{
+					type: 'NdArray',
+					shape: entries.map(([, v]) => v.size),
+					axisNames: entries.map(([an]) => an),
+					dataType: range.dataType,
+
+					values: []
+				}
+			);
 
 			for (const indices of product) {
 				const value = await range.get(indices, {});

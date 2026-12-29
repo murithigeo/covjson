@@ -6,8 +6,9 @@ import type {
 import { uriproj, load, toURI, proj4 } from '@murithigeo/uriproj';
 import { toGeoJsonCoordinate } from './domain/utils.ts';
 import { I18N, Unit } from './parameters.ts';
-import type { CoordinateSystemAxis, Template } from './types';
-import { getLdContext } from './utils';
+import type { CoordinateSystemAxis } from './types';
+import { getLdContext } from './utils.ts';
+import type Template from './template';
 
 export const CRS84 = toURI('OGC:CRS84');
 
@@ -25,6 +26,7 @@ export const CRS84 = toURI('OGC:CRS84');
  */
 
 export class Referencing extends Array<RSC> implements Converters, Template<Array<RSC>> {
+	__ = true;
 	csAxes: Map<string, CsAxis>;
 	crs: (position: Position2D) => Position2D;
 	trs: (v: string) => string;
@@ -48,7 +50,8 @@ export class Referencing extends Array<RSC> implements Converters, Template<Arra
 		this.csAxes = new Map();
 		this.loadCsAxes(this);
 	}
-	get '@context'(): string | Record<string, unknown> {
+
+	get '@context'() {
 		return getLdContext(this._properties);
 	}
 	_properties: Record<string, unknown>;

@@ -1,0 +1,6 @@
+@import '@fontsource-variable/montserrat';
+
+:root,
+:host {
+	--ui-font: 'Montserrat Variable';
+}

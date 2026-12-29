@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+	<head> </head>
+	<body>
+		<script type="module">
+			import '../dist/plugin-ui/client/parameter.js';
+			const element = document.createElement('covjson-parameter');
+			element.data = {
+				key: 'wind_from_direction:10.0:point:PT0S',
+				type: 'Parameter',
+				description: {
+					en: "Wind from direction at 10.0m, aggregated over PT0S with method 'point'"
+				},
+				observedProperty: {
+					id: 'https://vocab.nerc.ac.uk/standard_name/wind_from_direction',
+					label: {
+						en: 'Wind from direction'
+					}
+				},
+				unit: {
+					label: {
+						en: 'deg'
+					},
+					symbol: {
+						value: '°',
+						type: 'https://qudt.org/vocab/unit/DEG'
+					}
+				},
+				'metocean:measurementType': {
+					method: 'point',
+					duration: 'PT0S'
+				},
+				'metocean:standard_name': 'wind_from_direction',
+				'metocean:level': 10.0
+			};
+			element.showTitle = false;
+			document.body.append(element);
+		</script>
+	</body>
+</html>
