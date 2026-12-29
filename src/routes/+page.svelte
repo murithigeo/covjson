@@ -1,67 +1,45 @@
 <script lang="ts">
-	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Coverage } from '#lib/core/index.ts';
 	import Maplibre from '#lib/site/maplibre/instance.svelte';
 	import Source from '#lib/site/maplibre/source.svelte';
-	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
-	import type { MaplibrePlugin, MaplibrePluginOptions } from '#lib/plugin-maplibre/index.ts';
-	import preloads from '#lib/site/data.ts';
-	import { FillLayer, LineLayer, SymbolLayer, Control } from 'svelte-maplibre';
-	import type { MapLayerMouseEvent, MapLayerTouchEvent } from 'maplibre-gl';
+	import type { MaplibrePlugin } from '#lib/plugin-maplibre/index.ts';
+	import {
+		FillLayer,
+		LineLayer,
+		SymbolLayer,
+		Control,
+		type Map as MaplibreMap
+	} from 'svelte-maplibre';
 	import { ModeWatcher, toggleMode } from 'mode-watcher';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import {
-		SunIcon,
-		MoonIcon,
-		CircleChevronsDown,
-		ArrowRight,
-		FileBracesIcon,
-		LinkIcon,
-		type LucideProps,
-		CloudCheckIcon
-	} from '@lucide/svelte';
+	import { SunIcon, MoonIcon, CircleChevronsDown } from '@lucide/svelte';
 	import CoverageComponent from '#lib/plugin-ui/coverage/coverage.svelte';
-	import { load } from '#lib/core/index.ts';
-	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
-	import type { Component } from 'svelte';
-	import { Textarea } from '#lib/components/ui/textarea/index.ts';
-	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
-	import presets from '#lib/site/data.ts';
-	import JsonEditor from '#lib/site/JsonEditor.svelte';
-	import type { CoverageJSON } from 'coveragejson';
+	import type { CoverageJSON, NdArray } from 'coveragejson';
+	import Editor from '#lib/site/json/Editor.svelte';
 	const source = 'sample-data';
-	type CovJSON = Extract<MaplibrePluginOptions['data'], CoverageJSON>;
-	let data = $state<CovJSON | string>(preloads['Sample.Grid Multi ZT']);
-	let value = $state<CovJSON>();
 
-	$effect(() => loadData(data));
+	let data = $state<Exclude<CoverageJSON, NdArray>>();
+	const layers = [
+		'polygon-based-coverages',
+		'line-based-coverages',
+		'point-based-coverages'
+	] as const;
 	let coverage = $state<Coverage>();
 
-	const handleClick = (plugin: MaplibrePlugin, e: MapLayerMouseEvent | MapLayerTouchEvent) => {
-		coverage = undefined;
-		const collection = plugin.queryMapEvent(e);
-		const cov = collection.coverages.at(0);
-		if (!cov) return;
-		cov.referencing = cov.referencing ?? collection.referencing;
-		cov.parameters = new Map([...cov.parameters, ...collection.parameters]);
-		console.log(cov.parameters);
-		coverage = cov;
+	const handleClick = (map: MaplibreMap) => {
+		map.on('click', (e) => {
+			coverage = undefined;
+			const plugin = map.getSource?.<MaplibrePlugin>(source);
+			const features = e.target.queryRenderedFeatures(e.point, { layers: [...layers] });
+			if (!plugin || !features.length) return;
+			const collection = plugin.getCoveragesFromFeatureList(features, e.lngLat);
+			const cov = collection.coverages.at(0);
+			if (!cov) return;
+			cov.referencing = cov.referencing ?? collection.referencing;
+			cov.parameters = new Map([...cov.parameters, ...collection.parameters]);
+			coverage = cov;
+		});
 	};
-
-	function loadData(data: CovJSON | string): void {
-		if (typeof data === 'object') value = data;
-		else load(data).then((d) => (value = d));
-	}
-
-	let inputType = $state<'file' | 'url'>('url');
-
-	let files = $state<FileList>();
-	let url = $state<string>();
-
-	const icons = { file: FileBracesIcon, url: LinkIcon } satisfies Record<
-		typeof inputType,
-		Component<LucideProps>
-	>;
 </script>
 
 <div
@@ -81,24 +59,24 @@
 
 		<Button href="#docs" variant="outline">Docs <CircleChevronsDown /></Button>
 	</div>
-	<div class="grid w-full grid-cols-1 md:grid-cols-3" id="playground">
+	<div class="grid w-full grid-cols-1 md:grid-cols-3 gap-2" id="playground">
 		<div class="h-75 w-full md:col-span-2 md:h-screen">
 			<Maplibre>
-				<Control position="top-left" class="h-30 w-full max-w-sm md:h-full">
-					{#if coverage}
-						{#key coverage.uuid.concat(coverage.indices.values().toArray().join(':'))}
-							<CoverageComponent data={coverage} id="popup-coverage" />
-						{/key}
-					{:else}
-						<p>Click on a coverage to visualize data</p>
-					{/if}
-				</Control>
-				<Source bind:data={value} id={source} buffer={10} onData={() => (coverage = undefined)}>
-					{#snippet children({ source: sourceLayer })}
+				{#snippet children({ map })}
+					{handleClick(map)}
+					<Control position="top-left" class="h-screen w-sm max-w-sm md:h-full overflow-y-auto">
+						{#if coverage}
+							{#key coverage.uuid.concat(coverage.indices.values().toArray().join(':'))}
+								<CoverageComponent data={coverage} id="popup-coverage" />
+							{/key}
+						{:else}
+							<p>Click on a coverage to visualize data</p>
+						{/if}
+					</Control>
+					<Source {data} id={source} buffer={10}>
 						<FillLayer
-							id="polygon-based-coverages"
+							id={layers[0]}
 							{source}
-							onclick={(e) => handleClick(sourceLayer, e.event)}
 							filter={[
 								'in',
 								['get', 'domainType'],
@@ -112,16 +90,14 @@
 						/>
 						<LineLayer
 							{source}
-							id="line-based-coverages"
-							onclick={(e) => handleClick(sourceLayer, e.event)}
+							id={layers[1]}
 							filter={['in', ['get', 'domainType'], ['literal', ['Grid', 'Section', 'Trajectory']]]}
 							paint={{ 'line-color': 'black', 'line-width': 0.4 }}
 							hoverCursor="pointer"
 						/>
 						<SymbolLayer
-							id="point-based-coverages"
+							id={layers[2]}
 							{source}
-							onclick={(e) => handleClick(sourceLayer, e.event)}
 							layout={{ 'icon-image': 'dot' }}
 							hoverCursor="pointer"
 							filter={[
@@ -141,67 +117,11 @@
 								]
 							]}
 						/>
-					{/snippet}
-				</Source>
+					</Source>
+				{/snippet}
 			</Maplibre>
 		</div>
-		<div class="h-screen gap-2 grid overflow-auto pr-5 w-auto">
-			<ButtonGroup.Root class="w-full space-x-2">
-				<ToggleGroup.Root
-					type="single"
-					variant="outline"
-					bind:value={inputType}
-					orientation="vertical"
-					class="mr-2"
-				>
-					{#each Object.entries(icons) as [value, Icon], i (i)}
-						<ToggleGroup.Item {value}>
-							<Icon class={inputType === value ? 'fill-foreground' : ''} />
-						</ToggleGroup.Item>
-					{/each}
-				</ToggleGroup.Root>
-				{#if inputType === 'file'}
-					<Input type="file" bind:files />
-				{:else}
-					<Textarea bind:value={url} />
-				{/if}
-				<ButtonGroup.Root orientation="vertical">
-					<Button
-						aria-label="Load"
-						size="icon"
-						variant="outline"
-						onclick={() => {
-							if (inputType === 'file') {
-								files
-									?.item(0)
-									?.text()
-									.then((txt) => (value = JSON.parse(txt)));
-							} else if (url) data = url;
-						}}
-					>
-						<ArrowRight />
-					</Button>
-					<DropdownMenu.Root>
-						<DropdownMenu.Trigger>
-							{#snippet child({ props })}
-								<Button {...props} variant="outline" class="pl-2!">
-									<CloudCheckIcon />
-								</Button>
-							{/snippet}
-						</DropdownMenu.Trigger>
-						<DropdownMenu.Content align="end" class="w-auto">
-							{#each Object.entries(presets) as [k, url] (k)}
-								<DropdownMenu.CheckboxItem onclick={() => (data = url)} checked={url === data}>
-									{k}
-								</DropdownMenu.CheckboxItem>
-							{/each}
-						</DropdownMenu.Content>
-					</DropdownMenu.Root>
-				</ButtonGroup.Root>
-			</ButtonGroup.Root>
-
-			<JsonEditor bind:value />
-		</div>
+		<Editor bind:data />
 	</div>
 </div>
 

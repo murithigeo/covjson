@@ -12,5 +12,3 @@ export function isMonotonic(
 	} else values = axis.values.map((v) => parseValue(v));
 	return values.every((e, i, a) => (i ? e > a[i - 1] : true));
 }
-
-console.log(isMonotonic(['2010', '2021', '2009']));

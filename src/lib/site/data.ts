@@ -1,10 +1,12 @@
+import type { EditorFolder } from './json/Editor.svelte';
+
 const prefix = '/playground/coverages';
 
 const names = [
+	'Grid Tiled',
 	'Grid Categorical',
 	'Grid Domain',
 	'Grid Domain BNG',
-	'Grid Tiled',
 	'Grid',
 	'MultiPolygon',
 	'Point Collection',
@@ -13,18 +15,15 @@ const names = [
 	'PolygonSeries',
 	'Profile Collection',
 	'Profile',
-	'Trajectory',
-	'Sample.Grid Multi ZT',
-	'Sample.MetOcean',
-	'Sample.PointSeries',
-	'Sample.Section'
+	'Trajectory'
 ] as const;
 
-/**
- * https://github.com/covjson/playground
- */
-export default Object.fromEntries(
-	names
+export default {
+	'covjson.org': names
 		.map((name) => `${prefix}/${name.replaceAll(' ', '-').toLowerCase()}.covjson`)
-		.map((url, i): [(typeof names)[number], string] => [names[i], url])
-) as Record<(typeof names)[number], string>;
+		.map((url, i) => [names[i], url] as const)
+		.reduce((l: EditorFolder, [name, url]) => ({ ...l, [name]: url }), {}),
+	custom: {
+		'MetOcean Example': '/playground/custom/metocean.covjson'
+	}
+} satisfies Record<string, EditorFolder>;
