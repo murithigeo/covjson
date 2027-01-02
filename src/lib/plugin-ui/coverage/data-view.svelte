@@ -3,14 +3,14 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { defaultChartPadding, LineChart, type LineChartProps } from 'layerchart';
 	import * as Chart from '#lib/components/ui/chart/index.js';
-	import type { ChartDimension, View } from '../types.js';
-	import Range from '#lib/plugin-ui/range.svelte';
+	import type { ChartDimension, View } from './types';
+	import Range from '#lib/plugin-ui/range/range-component.svelte';
 	import Tooltip from './tooltip.svelte';
 	import { scaleOrdinal } from 'd3-scale';
-	import Parameter from '../parameter/parameter.svelte';
+	import Parameter from '../parameter/parameter-component.svelte';
 	import { CoverageContext, getCovCtx } from './ctx.svelte.js';
 	import { AxisLabels } from './constants';
-	import ParameterGroup from '../parameter-group.svelte';
+	import ParameterGroup from '../parameter-group/parameter-group-component.svelte';
 	import { Separator } from '#lib/components/ui/separator/index.ts';
 
 	export interface DataViewProps {

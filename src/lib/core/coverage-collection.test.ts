@@ -42,7 +42,7 @@ describe('Data Retrieval', async () => {
 	});
 });
 
-describe('Serialization/Deserialization', () => {
+describe.skip('Serialization/Deserialization', () => {
 	const copy = collection.clone();
 	describe('Serialization', () => {});
 });

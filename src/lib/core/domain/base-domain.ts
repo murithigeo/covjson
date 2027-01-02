@@ -51,7 +51,7 @@ export abstract class BaseDomain<D extends Domain = Domain> extends Base<D> {
 			...this._properties,
 			type: this.type,
 			domainType: this.domainType,
-			axes: { ...this._axesNormalize() },
+			axes: JSON.parse(JSON.stringify(this._axesNormalize())),
 			referencing: this.referencing?.toJSON()
 		} as D;
 	}

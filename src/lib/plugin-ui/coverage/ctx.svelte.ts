@@ -1,6 +1,6 @@
 import type { Coverage } from '#lib/core/coverage.ts';
-import { createContext, onDestroy, onMount } from 'svelte';
-import type { Axis, ChartDimension, GetPolygonLabel, RangeStatistics, Theme } from '../types';
+import { createContext, onDestroy } from 'svelte';
+import type { Axis, ChartDimension, GetPolygonLabel, RangeStatistics } from './types';
 import {
 	axisOptionsToList,
 	cartesianProduct,
@@ -14,9 +14,9 @@ import {
 } from '#lib/core/index.ts';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { defaultColor } from './constants';
-import { themeWatch } from '../css/utils';
+import { themeWatch, type Theme } from '../css/utils';
 import { getColor, makeIndicesReactive } from '../utils.svelte';
-import type { Color, Colors, CoverageProps } from './coverage.svelte';
+import type { Color, Colors, CoverageProps } from './types';
 
 export class CoverageContext {
 	theme = $state<Theme>('light');
@@ -47,7 +47,7 @@ export class CoverageContext {
 
 	constructor(coverage: Coverage) {
 		$effect(() => this.setCoverage(coverage));
-		onMount(() => themeWatch((th) => (this.theme = th)));
+		themeWatch((th) => (this.theme = th));
 		$effect(() => {
 			const controller = new AbortController();
 			this.coverage

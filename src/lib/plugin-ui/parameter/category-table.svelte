@@ -2,8 +2,7 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import type { Category } from '#lib/core/parameters.js';
 	import ColorSwatch from '../common/colour-swatch.svelte';
-	import type { Frequencies } from '../types.js';
-	import type { Color } from '#lib/plugin-ui/coverage/coverage.svelte';
+	import type { Frequencies, Color } from '../coverage/types';
 
 	interface Props {
 		data: Category[];

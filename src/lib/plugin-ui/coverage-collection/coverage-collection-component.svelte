@@ -1,34 +1,25 @@
-<svelte:options customElement="covjson-coveragecollection" />
-
 <script lang="ts">
-	import { CoverageCollection } from '../../core';
-	import Css from '../css/css.svelte';
+	import { CoverageCollection, Parameter, Coverage } from '#lib/core/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as Accordion from '#lib/components/ui/accordion/index.ts';
-	import ParameterComponent from '../parameter/parameter.svelte';
-	import ParameterGroupComponent from '../parameter-group.svelte';
-	import CoverageComponent, { type CoverageProps } from '../coverage/coverage.svelte';
-
-	import type { Config, ParameterColor, RangeStatistics } from '../types';
+	import ParameterComponent from '../parameter/parameter-component.svelte';
+	import ParameterGroupComponent from '../parameter-group/parameter-group-component.svelte';
+	import CoverageComponent from '../coverage/coverage-component.svelte';
 	import type { DomainTypes } from 'coveragejson';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-	import { Parameter, Coverage } from '#lib/core/index.ts';
 	import { makeIndicesReactive } from '../utils.svelte.ts';
+	import type { CoverageCollectionProps } from './types';
+	import type { RangeStatistics, Color, Config } from '../coverage/types';
 
-	interface Props extends Pick<CoverageProps, 'colors' | 'axisNames'> {
-		data: CoverageCollection | ReturnType<CoverageCollection['toJSON']>;
-		config?: Record<NonNullable<DomainTypes>, Config>;
-	}
-
-	let { data, config: conf, axisNames }: Props = $props();
+	let { data, config: conf, axisNames }: CoverageCollectionProps = $props();
 	let collection = $derived.by(() => {
-		const collection = '__' in data ? data : new CoverageCollection(data, data.options);
+		const collection = '__' in data ? data : new CoverageCollection(data);
 		collection.coverages.forEach((cov, i) => (collection.coverages[i] = makeIndicesReactive(cov)));
 		return collection;
 	});
 	let parameters = new SvelteMap<string, Parameter>();
 	let stats = new SvelteMap<string, RangeStatistics & { count: SvelteSet<string> }>();
-	let colors = new SvelteMap<string, ParameterColor>();
+	let colors = new SvelteMap<string, Color>();
 	let config = new SvelteMap<NonNullable<DomainTypes>, Config>();
 
 	function setConfig(conf?: Record<NonNullable<DomainTypes>, Config>) {
@@ -54,14 +45,13 @@
 	let currentParameters = $derived(getCurrentParameters(parameters, collection.coverages));
 </script>
 
-<Css host={$host()} />
 <Card.Root>
 	<Card.Content>
 		<Accordion.Root type="multiple" value={['coverages']}>
 			<Accordion.Item value="parameters">
-				<Accordion.Trigger
-					>Parameters [{parameters.size}/{currentParameters.size}]</Accordion.Trigger
-				>
+				<Accordion.Trigger>
+					Parameters [{parameters.size}/{currentParameters.size}]
+				</Accordion.Trigger>
 				<Accordion.Content>
 					<Accordion.Root type="multiple">
 						{#each currentParameters as [key, data] (key)}
@@ -76,8 +66,9 @@
 				</Accordion.Content>
 			</Accordion.Item>
 			<Accordion.Item value="parametergroups" disabled={!collection.parameterGroups.length}>
-				<Accordion.Trigger>Parameter Groups [{collection.parameterGroups.length}]</Accordion.Trigger
-				>
+				<Accordion.Trigger>
+					Parameter Groups [{collection.parameterGroups.length}]
+				</Accordion.Trigger>
 				<Accordion.Content>
 					<Accordion.Root
 						type="multiple"

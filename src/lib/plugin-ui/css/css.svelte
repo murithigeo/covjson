@@ -14,8 +14,8 @@
 			...(css.match(/@font-face\s*\{[^}]*\}/g) ?? [])
 		].join('\n');
 		document.head.append(style);
-		themeWatch((theme) => host?.classList.toggle(theme, theme === 'dark'));
 	});
+	themeWatch((theme) => host?.classList.toggle(theme, true));
 </script>
 
-<svelte:element this={'style'}>{css} </svelte:element>
+<svelte:element this={'style'}>{css}</svelte:element>

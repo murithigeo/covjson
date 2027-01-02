@@ -1,4 +1,4 @@
-import type { Color } from '../types';
+import type { PrimitiveColor } from './types';
 
 export const AxisLabels = {
 	t: 'Date-Time',
@@ -10,7 +10,7 @@ export const AxisLabels = {
 	z: 'Height'
 } as const;
 
-export const defaultColor: Exclude<Color, string> = {
+export const defaultColor: Exclude<PrimitiveColor, string> = {
 	dark: 'white',
 	light: 'black'
 };

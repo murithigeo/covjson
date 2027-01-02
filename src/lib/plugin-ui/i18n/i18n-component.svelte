@@ -1,17 +1,12 @@
-<svelte:options customElement="covjson-i18n" />
-
 <script lang="ts">
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { I18N } from '#lib/core/index.js';
-	import Css from './css/css.svelte';
+	import type { I18NProps } from './types';
 
-	type Props = Record<'data', Record<string, I18N | CoverageJSON.I18N>>;
-
-	let { data: d }: Props = $props();
+	let { data: d }: I18NProps = $props();
 	let data = $derived(Object.entries(d).map(([k, v]) => [k, new I18N(v)] as const));
 </script>
 
-<Css host={$host()} />
 <Table.Root
 	class="table-auto [&_td]:break-all [&_td]:whitespace-normal [&_th]:capitalize [&_th,&_td]:border [&_tr>:first-child]:whitespace-nowrap [&_tr>:first-child]:capitalize "
 >

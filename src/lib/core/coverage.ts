@@ -216,10 +216,15 @@ export class Coverage<D extends Domain = Domain> extends Base<CRG<D>> {
 				}
 				return [
 					this.rangeIds.get(id)!,
-					await (range as Range).get(ref, {
-						signal: options.signal,
-						cb: (range) => options?.cb?.(id, range)
-					})
+					await (range as Range)
+						.get(ref, {
+							signal: options.signal,
+							cb: (range) => options?.cb?.(id, range)
+						})
+						.then((val) => {
+							this.ranges.set(id, range);
+							return val;
+						})
 				] as const;
 			});
 
