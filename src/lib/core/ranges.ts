@@ -13,8 +13,8 @@ import { assign } from 'ndarray-ops';
 import { cartesianProduct } from './utils.ts';
 import { TilesetNotFound } from './error.ts';
 import type { DataValue, QueryOptions, RangeIndices, RangeOptions } from './types.ts';
-import { isNull } from './domain';
-import Template from './template';
+import { isNull } from './domain/index.ts';
+import Template from './template.ts';
 
 export class Range<T extends DataValue = DataValue> extends Template<NdArray> {
 	dataType: 'string' | 'float' | 'integer';

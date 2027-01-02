@@ -1,6 +1,43 @@
-import type { EdrParameterProperties, CustomDate, DataRow } from '#lib/core/index.js';
+import { Coverage } from '#lib/core/index.ts';
+import type { Theme } from '../css/utils';
+import type {
+	EdrParameterProperties,
+	CustomDate,
+	DataRow,
+	OnIndicesChange
+} from '#lib/core/index.js';
 import type { LinearRing } from 'coveragejson';
 import type { AxisResolver } from '#lib/core/index.js';
+
+export type PrimitiveColor = Record<Theme, string> | string;
+export interface Color<T extends string | object = string | object> {
+	default: Extract<PrimitiveColor, T>;
+	[x: string]: Extract<PrimitiveColor, T>;
+}
+export type Colors = Record<string, Color>;
+export type Accessor = { key: string } | { value: string };
+
+export interface CoverageProps<D extends Domain = Domain> {
+	data: Coverage<D> | ReturnType<Coverage<D>['toJSON']>;
+	colors?: Colors;
+	referencing?: Referencing;
+	onIndicesChange?: OnIndicesChange;
+	/**
+	 * @default {parameters:true,parameterGroups:true}
+	 */
+	show?: Record<'parameters' | 'parameterGroups', boolean>;
+	id?: string;
+	axisNames?: Record<string, Indices>;
+	config?: Config;
+	labels?: Partial<Record<'title' | 'description', Accessor>>;
+	getPolygonLabel?: GetPolygonLabel;
+	/**
+	 * Callback to be executed once for NdArrays and as needed for TiledNdArrays
+	 * @param id The name of the range
+	 * @param range The range class
+	 */
+	onRangeLoad?(id: string, range: Range): void;
+}
 
 export interface RangeStatistics extends Pick<EdrParameterProperties, 'data-type'> {
 	/**
@@ -63,5 +100,3 @@ export type ExtendedAxisResolver = (
 	data: DataRow,
 	...args: Parameters<AxisResolver>
 ) => ReturnType<AxisResolver> | CustomDate;
-
-export type Theme = 'light' | 'dark';

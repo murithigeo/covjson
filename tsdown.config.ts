@@ -1,6 +1,7 @@
 import { defineConfig } from 'tsdown';
 import tailwind from '@tailwindcss/postcss';
 import url from 'postcss-url';
+
 export default defineConfig({
 	suppressWarnings: (message) => {
 		const warning = [

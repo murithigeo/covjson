@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	import { Tooltip, type ChartState } from 'layerchart';
-	import type { Axis, Data } from '../types.js';
+	import type { Axis, Data } from './types';
 	import { CustomDate, isNull, isUndefined, type DataRow } from '#lib/core/index.js';
 	import type { ComponentProps } from 'svelte';
 	import { CoverageContext, getCovCtx } from './ctx.svelte.js';

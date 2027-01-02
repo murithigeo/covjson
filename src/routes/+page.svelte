@@ -13,7 +13,7 @@
 	import { ModeWatcher, toggleMode } from 'mode-watcher';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { SunIcon, MoonIcon, CircleChevronsDown } from '@lucide/svelte';
-	import CoverageComponent from '#lib/plugin-ui/coverage/coverage.svelte';
+	import CoverageComponent from '#lib/plugin-ui/coverage/coverage-component.svelte';
 	import type { CoverageJSON, NdArray } from 'coveragejson';
 	import Editor from '#lib/site/json/Editor.svelte';
 	const source = 'sample-data';

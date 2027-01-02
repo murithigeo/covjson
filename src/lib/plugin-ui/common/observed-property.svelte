@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Item from '#lib/components/ui/item/index.js';
 	import type { ObservedProperty } from '#lib/core/index.js';
-	import I18N from '../i18n.svelte';
+	import I18N from '../i18n/i18n-component.svelte';
 
 	interface Props {
 		data: ObservedProperty;
@@ -36,5 +36,5 @@
 			{/if}
 		</Item.Content>
 	</Item.Root>
-	<I18N data={{ label, description }} />
+	<I18N data={{ label: label.toJSON(), description: description.toJSON() }} />
 </div>

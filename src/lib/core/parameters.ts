@@ -9,7 +9,7 @@ import type {
 } from 'coveragejson';
 import { isNull, isUndefined } from './domain/utils.ts';
 import type { EdrParameterProperties } from './types.ts';
-import Template from './template';
+import Template from './template.ts';
 
 abstract class Metadata<
 	T,
@@ -24,7 +24,7 @@ abstract class Metadata<
 }
 
 export class I18N extends Map<string, string> {
-	language = navigator.language;
+	language: string;
 	constructor(value?: I18n | undefined | string | [string, string][] | I18N) {
 		if (!isUndefined(value)) {
 			if (typeof value === 'string') value = [['und', value]];
@@ -35,6 +35,7 @@ export class I18N extends Map<string, string> {
 			}
 		}
 		super(value);
+		this.language = typeof window === 'undefined' ? 'en' : navigator.language;
 	}
 	/**
 	 *

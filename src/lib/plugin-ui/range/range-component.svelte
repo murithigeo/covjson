@@ -1,11 +1,5 @@
-<svelte:options customElement="covjson-range" />
-
-<script lang="ts" module>
-	export type { RangeProps };
-</script>
-
 <script lang="ts">
-	import Css from './css/css.svelte';
+	import type { Props, Axis, Data, ExtendedAxisResolver } from './types';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import {
 		cartesianProduct,
@@ -15,22 +9,7 @@
 		Range,
 		type DataRow
 	} from '#lib/core/index.js';
-	import type { NdArray } from 'coveragejson';
-	import type { Axis, Data, ExtendedAxisResolver } from './types.js';
 
-	interface RangeProps {
-		data: Range | ReturnType<Range['toJSON']> | NdArray | DataRow[];
-		axesSize?: Record<string, number>;
-		resolver?: ExtendedAxisResolver;
-		/**
-		 * Check for a `${key}:cat` on each row
-		 */
-		categoric?: boolean;
-		key: string;
-		totalSize?: number;
-		labels?: Partial<Record<string, string | undefined>>;
-		flatKey?: string;
-	}
 	let {
 		data: d,
 		key,
@@ -40,7 +19,7 @@
 		totalSize: ts,
 		labels,
 		flatKey = getFlatKey(key)
-	}: RangeProps = $props();
+	}: Props = $props();
 
 	const catKey = $derived(`${flatKey}:cat`);
 	let range = $derived.by<Range | undefined>(() => {
@@ -77,6 +56,7 @@
 		if (value instanceof CustomDate) value = value.value;
 		if (typeof value !== 'object') return value;
 
+		// @ts-expect-error mismatch todo
 		if (!Array.isArray(value)) value = Object.values(value);
 		return JSON.stringify(value, null, 2);
 	};
@@ -113,7 +93,6 @@
 	}
 </script>
 
-<Css host={$host()} />
 <Table.Root class="table-auto">
 	<Table.Caption>
 		Tabulated {key} data. {cache.length}/{totalSize ?? '--'} values loaded

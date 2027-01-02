@@ -2,7 +2,7 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Badge, type BadgeVariant } from '#lib/components/ui/badge/index.js';
 	import { isUndefined, isNull } from '#lib/core/index.js';
-	import type { RangeStatistics } from '../types.js';
+	import type { RangeStatistics } from '../coverage/types';
 
 	let { min, max, median, mean, 'data-type': dataType }: RangeStatistics = $props();
 
